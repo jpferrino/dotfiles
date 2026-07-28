@@ -1193,10 +1193,14 @@ require("user.lazy-bootstrap")
 require("user.keymaps")
 ```
 
-- [ ] **Step 5: Verify neovim starts without errors (no plugins declared yet)**
+- [ ] **Step 5: Verify neovim starts (no plugins declared yet)**
 
 Run: `nvim --headless "+qa"`
-Expected: exit code 0, no error output.
+Expected: exit code 0. lazy.nvim will print `Error in .../init.lua: No
+specs found for module "user.plugins"` — that's expected and harmless at
+this point in the plan: `lua/user/plugins/` is empty until Task 10 adds
+its first file, and lazy.nvim's directory-import has nothing to find yet.
+This message disappears on its own once Task 10 lands; nothing to fix here.
 
 - [ ] **Step 6: Commit**
 
