@@ -13,6 +13,14 @@ claude_pane="$(tmux list-panes -t "$session" -F '#{pane_id} #{@role}' 2>/dev/nul
 
 title="$(tmux display-message -p -t "$claude_pane" '#{pane_title}' 2>/dev/null || true)"
 [ -n "$title" ] || exit 0
-[ "$title" = "$session" ] && exit 0
+
+# tmux silently rewrites '.' and ':' to '_' in session names (they are its
+# target separators), so a raw title like "aical v2.0" becomes the session
+# "aical v2_0". Compare against the normalized form, otherwise the equality
+# check can never hold and we'd re-issue rename-session every status-interval
+# tick, forever. The rename itself still passes the raw title — tmux applies
+# its own normalization there.
+normalized="${title//[.:]/_}"
+[ "$normalized" = "$session" ] && exit 0
 
 tmux rename-session -t "$session" "$title"
