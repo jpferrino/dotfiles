@@ -1279,13 +1279,65 @@ git commit -m "Add neovim colorscheme, lualine, which-key"
 
 ### Task 11: neovim — telescope, treesitter, nvim-tree
 
+**Correction (found during execution):** the rewritten `nvim-treesitter`
+(see the treesitter.lua correction in Step 2 below) compiles parsers by
+shelling out to a standalone `tree-sitter` CLI binary — the old API
+compiled parsers itself via `cc` directly and didn't need this. Without
+it, `require('nvim-treesitter').install{...}` downloads parser source but
+every compile fails with `ENOENT: no such file or directory (cmd):
+'tree-sitter'`, and only languages neovim ships a parser for out of the
+box (lua, vim, markdown, query, C) actually get highlighting — everything
+else (typescript, javascript, json, bash, sql: this project's actual
+stack) silently gets none. Verified directly on this machine. `npm
+install -g` needs sudo here (`npm config get prefix` is `/usr/local`,
+not user-writable) so this installs the same way Task 2 installed neovim:
+a prebuilt GitHub release binary into `~/.local/bin`, no sudo.
+
 **Files:**
+- Create: `~/Projects/dotfiles/packages/install-tree-sitter-cli.sh`
 - Create: `~/Projects/dotfiles/nvim/lua/user/plugins/telescope.lua`
 - Create: `~/Projects/dotfiles/nvim/lua/user/plugins/treesitter.lua`
 - Create: `~/Projects/dotfiles/nvim/lua/user/plugins/nvim-tree.lua`
 
 **Interfaces:**
 - Consumes: `<leader>ff`/`<leader>fg`/`<leader>fb`/`<leader>fh`/`<leader>e` keymaps already bound in Task 9's `keymaps.lua` (they reference `:Telescope ...` and `:NvimTreeToggle`, which only resolve once these plugins load).
+
+- [ ] **Step 0: Write and run `packages/install-tree-sitter-cli.sh`**
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+LATEST_JSON="$(curl -fsSL https://api.github.com/repos/tree-sitter/tree-sitter/releases/latest)"
+ASSET_URL="$(printf '%s' "$LATEST_JSON" \
+  | grep -o '"browser_download_url": *"[^"]*tree-sitter-linux-x64\.gz"' \
+  | sed -E 's/.*"(https[^"]+)"/\1/')"
+
+if [ -z "$ASSET_URL" ]; then
+  echo "No encontré el asset tree-sitter-linux-x64.gz en el último release." >&2
+  echo "Revisá manualmente: https://github.com/tree-sitter/tree-sitter/releases/latest" >&2
+  exit 1
+fi
+
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+curl -fsSL -o "$TMP_DIR/tree-sitter.gz" "$ASSET_URL"
+mkdir -p "$HOME/.local/bin"
+gunzip -c "$TMP_DIR/tree-sitter.gz" > "$HOME/.local/bin/tree-sitter"
+chmod +x "$HOME/.local/bin/tree-sitter"
+
+echo "Instalado: $("$HOME/.local/bin/tree-sitter" --version)"
+```
+
+```bash
+chmod +x ~/Projects/dotfiles/packages/install-tree-sitter-cli.sh
+~/Projects/dotfiles/packages/install-tree-sitter-cli.sh
+hash -r && which tree-sitter && tree-sitter --version
+```
+
+Expected: `which tree-sitter` resolves to `~/.local/bin/tree-sitter`, and
+`--version` prints a real version string.
 
 - [ ] **Step 1: Write `nvim/lua/user/plugins/telescope.lua`**
 
@@ -1359,23 +1411,33 @@ return {
 
 - [ ] **Step 4: Verify install, that `telescope-fzf-native` built successfully, and that treesitter actually starts with no errors**
 
-Run: `nvim --headless "+Lazy! sync" "+qa" 2>&1`
-Expected: exit code 0 AND no `Error in` text in the output — exit code alone
-isn't enough evidence (a broken plugin `config` function can still exit 0
-while printing an error to stderr).
+Run: `nvim --headless "+Lazy! sync" "+qa" 2>&1 | tee /tmp/lazy-sync.log; grep -E "Error in|ENOENT|tree-sitter build" /tmp/lazy-sync.log`
+Expected: `nvim` exits 0, and the `grep` finds nothing (exit 1, no match) —
+exit code 0 alone isn't enough evidence (a broken plugin `config` function,
+or a parser compile failure, can both still leave `nvim` exiting 0 while
+printing errors).
 
 Run: `ls ~/.local/share/nvim/lazy/telescope-fzf-native.nvim/build/libfzf.so`
 Expected: file exists (confirms `make` succeeded using the `gcc`/`make` already on this machine).
 
-Run: `nvim --headless "$HOME/Projects/dotfiles/nvim/lua/user/plugins/treesitter.lua" -c "lua vim.wait(200)" -c "lua print(vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()] ~= nil)" -c "qa" 2>&1`
-Expected: prints `true` — opening a real `.lua` file triggers the `FileType`
-autocmd, which starts the treesitter highlighter for that buffer.
+Run a **non-bundled** parser, not `lua` — neovim ships a lua parser built
+into the binary itself, so a lua-only check can pass even if parser
+compilation is completely broken (this is exactly how the missing
+`tree-sitter` CLI slipped through the first time):
+
+```bash
+printf '#!/usr/bin/env bash\necho hi\n' > /tmp/check.sh
+nvim --headless /tmp/check.sh -c "lua vim.wait(200)" -c "lua print(vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()] ~= nil)" -c "qa" 2>&1
+```
+
+Expected: prints `true` — confirms the `bash` parser (which does need the
+`tree-sitter` CLI to compile) actually built and is highlighting.
 
 - [ ] **Step 5: Commit**
 
 ```bash
 cd ~/Projects/dotfiles
-git add nvim/lua/user/plugins/telescope.lua nvim/lua/user/plugins/treesitter.lua nvim/lua/user/plugins/nvim-tree.lua
+git add packages/install-tree-sitter-cli.sh nvim/lua/user/plugins/telescope.lua nvim/lua/user/plugins/treesitter.lua nvim/lua/user/plugins/nvim-tree.lua
 git commit -m "Add neovim telescope, treesitter, nvim-tree"
 ```
 
