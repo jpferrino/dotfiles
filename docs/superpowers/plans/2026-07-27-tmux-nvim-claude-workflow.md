@@ -1854,8 +1854,16 @@ return {
 
 - [ ] **Step 2: Verify the config is valid**
 
-Run: `flatpak run org.wezfurlong.wezterm show-config --config-file ~/Projects/dotfiles/wezterm/wezterm.lua | head -5`
-Expected: prints JSON (the effective config), no Lua error on stderr.
+**Correction (found during execution):** this WezTerm version (the Flatpak
+install from Task 2) has no `show-config` subcommand — verified with
+`flatpak run org.wezfurlong.wezterm --help`. Use `show-keys` instead: it
+loads the config file (so any Lua error still surfaces) and additionally
+prints the resolved keybindings, which doubles as confirmation that the
+`Super+P` keybind actually parsed.
+
+Run: `flatpak run org.wezfurlong.wezterm show-keys --config-file ~/Projects/dotfiles/wezterm/wezterm.lua | head -20`
+Expected: no Lua error on stderr, and the `Super+P` binding for
+`tmux-project` appears somewhere in the output.
 
 - [ ] **Step 3: Commit**
 
