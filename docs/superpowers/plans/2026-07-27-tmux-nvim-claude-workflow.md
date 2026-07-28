@@ -1220,7 +1220,7 @@ git commit -m "Add neovim lazy.nvim bootstrap and base options"
 
 **Interfaces:**
 - Consumes: `lazy.nvim` directory-import from Task 9.
-- Produces: `catppuccin` colorscheme active; used by name in Task 15's WezTerm `color_scheme` for visual consistency.
+- Produces: `catppuccin` colorscheme active (mocha flavour — `vim.g.colors_name` will read `catppuccin-mocha`, see Step 3). Task 15's WezTerm config independently sets its own built-in `"Catppuccin Mocha"` scheme by name — it doesn't read nvim's `colors_name` — so the "consistency" between the two is about both using the same Catppuccin Mocha palette, not a literal shared string.
 
 - [ ] **Step 1: Write `nvim/lua/user/plugins/colorscheme.lua`**
 
@@ -1262,7 +1262,10 @@ Run: `nvim --headless "+Lazy! sync" "+qa"`
 Expected: exit code 0.
 
 Run: `nvim --headless -c "lua print(vim.g.colors_name)" -c "qa" 2>&1`
-Expected: prints `catppuccin`.
+Expected: prints `catppuccin-mocha` — catppuccin.nvim sets `vim.g.colors_name`
+to the flavour-qualified name (`catppuccin-<flavour>`) even though the
+plugin/colorscheme call itself is just `"catppuccin"`; that's the plugin's
+own designed behavior, not a bug.
 
 - [ ] **Step 4: Commit**
 
@@ -1677,7 +1680,7 @@ git commit -m "Add neovim to Claude bridge with headless tests"
 - Create: `~/Projects/dotfiles/wezterm/wezterm.lua`
 
 **Interfaces:**
-- Consumes: `~/.local/bin/tmux-project` (Task 7/8), the JetBrainsMono Nerd Font (Task 2), the `catppuccin` colorscheme name (Task 10, for visual consistency — WezTerm ships its own built-in "Catppuccin Mocha" scheme under the same name).
+- Consumes: `~/.local/bin/tmux-project` (Task 7/8), the JetBrainsMono Nerd Font (Task 2). Not a code dependency on Task 10, just a palette-matching choice: WezTerm sets its own built-in `"Catppuccin Mocha"` scheme by name, independently of neovim's `colors_name` (`catppuccin-mocha`, see Task 10) — both happen to use the same flavour so the two apps look visually consistent.
 
 - [ ] **Step 1: Write `wezterm/wezterm.lua`**
 
