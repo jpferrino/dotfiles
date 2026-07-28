@@ -71,3 +71,15 @@ teardown() {
   run git -C "$REPO_DIR/.claude/worktrees/feature-existing" branch --show-current
   [ "$output" = "feature-existing" ]
 }
+
+@test "rama nueva sin worktree crea la rama real en el repo principal" {
+  # Unlike "Rama existente", the new branch's name comes from a `read -r -p`
+  # prompt (real stdin), not fzf — only BRANCH_MODE and WORKTREE_MODE go
+  # through the fzf queue here.
+  printf 'Rama nueva\nNo\n' > "$FZF_QUEUE"
+  PATH="$FAKE_BIN:$PATH" TMUX_PROJECT_NO_ATTACH=1 \
+    bash -c "printf '\nbrand-new-feature\n' | '$BATS_TEST_DIRNAME/../bin/tmux-project' '$REPO_DIR'"
+
+  run git -C "$REPO_DIR" branch --show-current
+  [ "$output" = "brand-new-feature" ]
+}

@@ -48,10 +48,16 @@ resolve_launch_plan() {
   if [ "$is_git" -eq 1 ]; then
     case "$branch_mode" in
       "Rama nueva")
+        # Defensively re-slugify here too (not just at the caller) so this
+        # function's own contract holds regardless of caller discipline —
+        # WAIT_DIR ends up single-quoted into a tmux send-keys string in
+        # launch_layout, so keeping it alnum+dash-only end-to-end matters.
+        local safe_branch
+        safe_branch="$(slugify "$chosen_branch")"
         if [ "$worktree_mode" = "Sí" ]; then
-          claude_args+=(--worktree "$chosen_branch")
+          claude_args+=(--worktree "$safe_branch")
           launch_dir="$repo_root"
-          wait_dir="$(native_worktree_path "$repo_root" "$chosen_branch")"
+          wait_dir="$(native_worktree_path "$repo_root" "$safe_branch")"
         fi
         ;;
       "Rama existente")

@@ -81,6 +81,12 @@ if [ "$IS_GIT" -eq 1 ] && [ "$BRANCH_MODE" = "Rama existente" ]; then
   else
     git -C "$REPO_ROOT" checkout "$CHOSEN_BRANCH"
   fi
+elif [ "$IS_GIT" -eq 1 ] && [ "$BRANCH_MODE" = "Rama nueva" ] && [ "$WORKTREE_MODE" = "No" ]; then
+  # The native --worktree flow (handled entirely by resolve_launch_plan +
+  # claude itself) covers "Rama nueva" + worktree "Sí". This is the only
+  # remaining case where WE must create the branch: a brand new branch,
+  # checked out directly in the main checkout, no worktree isolation.
+  git -C "$REPO_ROOT" checkout -b "$CHOSEN_BRANCH"
 fi
 
 launch_layout() {
