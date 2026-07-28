@@ -295,11 +295,30 @@ git commit -m "Add tmux core settings"
 - Consumes: nothing new.
 - Produces: `~/.tmux/plugins/tpm` cloned; plugins installed under `~/.tmux/plugins/`.
 
-- [ ] **Step 1: Clone TPM**
+- [ ] **Step 1: Bootstrap TPM from `install.sh`**
+
+**Correction (found by the final whole-branch review):** this step originally
+cloned TPM with a one-off manual `git clone`, and nothing carried that
+forward into `install.sh` or the README. On a genuinely fresh machine the
+`run '~/.tmux/plugins/tpm/tpm'` line at the end of `tmux.conf` then silently
+no-ops: no catppuccin theme, no tmux-fzf, no resurrect/continuum. The clone
+now lives in `install.sh`, guarded so it stays idempotent.
+
+Append to `~/Projects/dotfiles/install.sh`, after the existing `link` calls:
 
 ```bash
-git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
+# --- TPM (tmux plugin manager) bootstrap ---
+# tmux.conf ends with `run '~/.tmux/plugins/tpm/tpm'`, which silently no-ops if
+# TPM isn't cloned: no catppuccin, no tmux-fzf, no resurrect/continuum.
+if [ ! -d "$HOME/.tmux/plugins/tpm" ]; then
+  git clone https://github.com/tmux-plugins/tpm "$HOME/.tmux/plugins/tpm"
+fi
+"$HOME/.tmux/plugins/tpm/bin/install_plugins"
 ```
+
+Run: `~/Projects/dotfiles/install.sh` twice.
+Expected: exits 0 both times; the second run prints `Already installed "tpm"`
+(and one such line per plugin) rather than re-cloning or erroring.
 
 - [ ] **Step 2: Append the plugin block to `tmux/tmux.conf`**
 
@@ -314,13 +333,27 @@ set -g @plugin 'tmux-plugins/tmux-yank'
 set -g @plugin 'sainnhe/tmux-fzf'
 set -g @plugin 'catppuccin/tmux'
 
-set -g @continuum-restore 'on'
+# Auto-restore is deliberately OFF. tmux-resurrect does not persist pane user
+# options, so a restored session loses the `@role=claude` pane tag, and `claude`
+# is not in its restorable-process whitelist either — the pane comes back empty.
+# Both tmux-project-sync-claude-name and the neovim claude-bridge then fail
+# silently. The tmux-project launcher recreates sessions on demand (tagging
+# @role correctly), so restore-after-reboot is not load-bearing here.
+# Manual prefix+Ctrl-s / prefix+Ctrl-r still work if you want them.
+set -g @continuum-restore 'off'
 set -g @catppuccin_flavor 'mocha'
 set -g @catppuccin_window_status_style 'rounded'
-set -g @catppuccin_status_modules_right 'session'
 
 run '~/.tmux/plugins/tpm/tpm'
 ```
+
+**Correction (found by the final whole-branch review):** two changes here.
+(1) `@continuum-restore` was `'on'`, which silently broke the `@role=claude`
+pane tag on every auto-restore — see the comment above. (2) The
+`@catppuccin_status_modules_right 'session'` line was dropped: it is a
+catppuccin **v1** option and has no effect on the v2 series that actually
+ships today. The session name is instead composed explicitly into
+`status-left` in Task 5, Step 5.
 
 - [ ] **Step 3: Install the plugins headlessly and verify**
 
@@ -404,6 +437,28 @@ teardown() {
   [ "$output" = "$SESSION" ]
 }
 
+@test "no-ops on the second run when the title contains a dot" {
+  # tmux normalizes '.' and ':' to '_' in session names, so a raw title never
+  # equals the session name it produced. Without normalizing before comparing,
+  # the script re-renames on every status-interval tick.
+  tmux set-option -p -t "${SESSION}:1.1" @role claude
+  tmux select-pane -t "${SESSION}:1.1" -T "aical v2.0"
+
+  run "$BATS_TEST_DIRNAME/../bin/tmux-project-sync-claude-name" "$SESSION"
+  [ "$status" -eq 0 ]
+
+  SESSION="aical v2_0"
+  run tmux display-message -p -t "$SESSION" '#{session_name}'
+  [ "$output" = "aical v2_0" ]
+
+  # Second run must exit early without calling rename-session. Assert with
+  # [[ ]] rather than `! grep`: a `!`-negated command is exempt from set -e,
+  # so it would never fail the test.
+  run bash -x "$BATS_TEST_DIRNAME/../bin/tmux-project-sync-claude-name" "$SESSION"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"rename-session"* ]]
+}
+
 @test "no-ops when no pane has @role=claude" {
   run "$BATS_TEST_DIRNAME/../bin/tmux-project-sync-claude-name" "$SESSION"
   [ "$status" -eq 0 ]
@@ -436,10 +491,25 @@ claude_pane="$(tmux list-panes -t "$session" -F '#{pane_id} #{@role}' 2>/dev/nul
 
 title="$(tmux display-message -p -t "$claude_pane" '#{pane_title}' 2>/dev/null || true)"
 [ -n "$title" ] || exit 0
-[ "$title" = "$session" ] && exit 0
+
+# tmux silently rewrites '.' and ':' to '_' in session names (they are its
+# target separators), so a raw title like "aical v2.0" becomes the session
+# "aical v2_0". Compare against the normalized form, otherwise the equality
+# check can never hold and we'd re-issue rename-session every status-interval
+# tick, forever. The rename itself still passes the raw title — tmux applies
+# its own normalization there.
+normalized="${title//[.:]/_}"
+[ "$normalized" = "$session" ] && exit 0
 
 tmux rename-session -t "$session" "$title"
 ```
+
+**Correction (found by the final whole-branch review):** the comparison was
+originally `[ "$title" = "$session" ]`, against the RAW pane title. Because
+tmux normalizes `.` and `:` to `_` when it applies `rename-session`, any
+title containing one of those characters could never equal the resulting
+session name — so this script, which runs every 2 s from `status-interval`,
+re-issued `rename-session` on every single tick, forever.
 
 ```bash
 chmod +x ~/Projects/dotfiles/bin/tmux-project-sync-claude-name
@@ -448,7 +518,7 @@ chmod +x ~/Projects/dotfiles/bin/tmux-project-sync-claude-name
 - [ ] **Step 4: Run the test and confirm it passes**
 
 Run: `bats ~/Projects/dotfiles/tests/tmux-project-sync-claude-name.bats`
-Expected: `3 tests, 0 failures`.
+Expected: `4 tests, 0 failures`.
 
 - [ ] **Step 5: Append the navigation block and wire the sync script into `tmux/tmux.conf`**
 
@@ -473,11 +543,33 @@ bind-key -T copy-mode-vi C-l select-pane -R
 # for its autosave).
 set -g status-interval 2
 set -g status-right '#(~/.local/bin/tmux-project-sync-claude-name "#{session_name}")#[default]'
+
+# The session name is the whole point of the rename-sync feature, so give it a
+# real slot. catppuccin v2 does not set status-left itself, and tmux's default
+# status-left-length is 10 — which chopped "muy-larga-sesion" down to "[muy-larg".
+# Falls back to a plain "#S" if catppuccin isn't loaded, so the name is never
+# blank (the module expands to nothing when the plugin is missing).
+set -g status-left-length 60
+set -g status-left "#{?#{==:#{E:@catppuccin_status_session},},#[bold] #S ,#{E:@catppuccin_status_session}}"
 ```
 
 Note: `status-right` runs the command in a subshell for its side effect
 (the rename) and displays whatever it prints to stdout — our script prints
 nothing on success, so this is invisible in the status bar itself.
+
+**Correction (found by the final whole-branch review):** the `status-left`
+block above was missing entirely. Because our `status-right` fully overrides
+catppuccin's right-hand slot with a command that prints nothing, and
+catppuccin v2 never sets `status-left`, the session name fell back to tmux's
+default `status-left` under the default `status-left-length` of **10** — so
+`muy-larga-sesion-de-prueba` rendered as `[muy-larg`. Since renaming the
+session to match the Claude pane is the headline feature of this task, the
+name now gets an explicit 60-column slot.
+
+Run: `tmux -L v6 -f ~/Projects/dotfiles/tmux/tmux.conf new-session -d -s muy-larga-sesion-de-prueba`
+Run: `tmux -L v6 display-message -p -t muy-larga-sesion-de-prueba '#{T:status-left}'`
+Expected: the expansion contains the FULL `muy-larga-sesion-de-prueba`, not a
+10-character prefix. (`tmux -L v6 kill-server` to clean up.)
 
 - [ ] **Step 6: Add the new script to `install.sh` and re-run it**
 
@@ -1258,7 +1350,9 @@ return {
     "nvim-lualine/lualine.nvim",
     dependencies = { "nvim-tree/nvim-web-devicons" },
     opts = {
-      options = { theme = "catppuccin", globalstatus = true },
+      -- catppuccin.nvim ships per-flavour lualine themes (catppuccin-mocha,
+      -- -latte, ...); there is no bare "catppuccin" theme file.
+      options = { theme = "catppuccin-mocha", globalstatus = true },
     },
   },
   {
@@ -1268,6 +1362,17 @@ return {
   },
 }
 ```
+
+**Correction (found by the final whole-branch review):** the lualine theme
+was `"catppuccin"`, which does not exist — catppuccin.nvim only ships
+flavour-qualified `lua/lualine/themes/catppuccin-{mocha,latte,frappe,
+macchiato}.lua`. lualine printed `Theme \`catppuccin\` not found, falling
+back to \`auto\`` on every single startup.
+
+Run: `nvim --headless -c 'lua require("lazy").load({plugins={"lualine.nvim"}})' -c 'lua vim.wait(2500)' -c 'lua print("notices: "..vim.fn.exists(":LualineNotices"))' -c 'qa!'`
+Expected: `notices: 0` — lualine only defines `:LualineNotices` when it has
+config problems to report, so `0` means a clean config. (Before the fix this
+printed `1`, and `:LualineNotices` showed the theme-not-found warning.)
 
 - [ ] **Step 3: Verify plugins install and load headlessly**
 
@@ -1900,6 +2005,12 @@ git commit -m "Add WezTerm config"
 
 - [ ] **Step 1: Write `README.md`**
 
+**Correction (found by the final whole-branch review):** the setup sequence
+never mentioned `packages/install-tree-sitter-cli.sh` (added in Task 11).
+Without it, the rewritten nvim-treesitter cannot compile parsers, so
+highlighting silently falls back to neovim's small set of bundled ones. It
+must run before the neovim steps. The `lazy-lock.json` note was also missing.
+
 ```markdown
 # dotfiles
 
@@ -1909,13 +2020,18 @@ per-project workflow.
 ## Setup (fresh machine)
 
 \`\`\`bash
-./install.sh
-./packages/install-packages.sh   # needs sudo, run interactively
+./install.sh                          # symlinks + bootstraps TPM and tmux plugins
+./packages/install-packages.sh        # needs sudo, run interactively
+./packages/install-tree-sitter-cli.sh # needed before neovim compiles parsers
 ./packages/install-neovim.sh
 ./packages/install-font.sh
 \`\`\`
 
 Then open a new WezTerm window (or run `tmux-project` from any terminal).
+
+`nvim/lazy-lock.json` is committed so plugin versions are reproducible. After
+a fresh clone, run `:Lazy restore` in neovim to sync the installed plugins back
+to the locked revisions.
 
 ## Usage
 
