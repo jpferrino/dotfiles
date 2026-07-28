@@ -17,11 +17,16 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 curl -fsSL -o "$TMP_DIR/nvim.tar.gz" "$ASSET_URL"
 
-rm -rf "$HOME/.local/share/nvim"
-mkdir -p "$HOME/.local/share/nvim"
-tar -xzf "$TMP_DIR/nvim.tar.gz" -C "$HOME/.local/share/nvim" --strip-components=1
+# NOTE: the distribution goes in ~/.local/opt/nvim, NOT ~/.local/share/nvim —
+# that second path is vim.fn.stdpath("data"), where neovim keeps lazy/ (plugins),
+# mason/ (LSP servers) and site/. Extracting here with an rm -rf would wipe them
+# on every re-run.
+NVIM_DIST="$HOME/.local/opt/nvim"
+rm -rf "$NVIM_DIST"
+mkdir -p "$NVIM_DIST"
+tar -xzf "$TMP_DIR/nvim.tar.gz" -C "$NVIM_DIST" --strip-components=1
 
 mkdir -p "$HOME/.local/bin"
-ln -sf "$HOME/.local/share/nvim/bin/nvim" "$HOME/.local/bin/nvim"
+ln -sf "$NVIM_DIST/bin/nvim" "$HOME/.local/bin/nvim"
 
 echo "Instalado: $("$HOME/.local/bin/nvim" --version | head -1)"
