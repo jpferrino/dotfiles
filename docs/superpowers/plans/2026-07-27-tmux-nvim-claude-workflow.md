@@ -1378,6 +1378,10 @@ in-buffer navigation and nothing else in this plan depends on it.
 
 ```lua
 local ensure_installed = { "lua", "typescript", "tsx", "javascript", "json", "bash", "markdown", "sql" }
+-- Parser names and neovim FileType values aren't 1:1 — the bash parser
+-- covers both "sh" and "bash" filetypes, but "bash" alone as a pattern
+-- never matches a real .sh file (its filetype is "sh").
+local filetypes = { "lua", "typescript", "tsx", "javascript", "json", "sh", "bash", "markdown", "sql" }
 
 return {
   "nvim-treesitter/nvim-treesitter",
@@ -1386,7 +1390,7 @@ return {
     require("nvim-treesitter").install(ensure_installed)
 
     vim.api.nvim_create_autocmd("FileType", {
-      pattern = ensure_installed,
+      pattern = filetypes,
       callback = function()
         vim.treesitter.start()
         vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
