@@ -1544,11 +1544,46 @@ return {
 
 - [ ] **Step 2: Write `nvim/lua/user/plugins/lsp.lua`**
 
+**Correction (found before dispatch, by checking upstream docs after the
+Task 11 API-drift pattern):** the original design used
+`require('lspconfig')[server].setup(opts)`. `nvim-lspconfig`'s own current
+README states that "framework" is deprecated in favor of neovim core's own
+`vim.lsp.config()` / `vim.lsp.enable()` (added in neovim 0.11 — this
+machine runs 0.12.4). `mason-lspconfig.nvim` has also changed alongside
+it: as of its current version, it automatically calls `vim.lsp.enable()`
+for every server named in `ensure_installed` — no manual per-server setup
+loop needed at all. Capabilities (for `blink.cmp` completion) are set once
+for every server via `vim.lsp.config("*", { capabilities = ... })`, and
+the `gd`/`gr`/`K`/etc. keymaps move into an `LspAttach` autocmd (buffer-
+local, only bound once a server actually attaches — more correct than the
+original's unconditional global keymaps, which would have bound even with
+no LSP running).
+
 ```lua
 return {
   {
     "mason-org/mason.nvim",
     opts = {},
+  },
+  {
+    "neovim/nvim-lspconfig",
+    dependencies = { "saghen/blink.cmp" },
+    config = function()
+      vim.lsp.config("*", {
+        capabilities = require("blink.cmp").get_lsp_capabilities(),
+      })
+
+      vim.api.nvim_create_autocmd("LspAttach", {
+        callback = function(args)
+          local opts = { buffer = args.buf }
+          vim.keymap.set("n", "gd", vim.lsp.buf.definition, vim.tbl_extend("force", opts, { desc = "Ir a definición" }))
+          vim.keymap.set("n", "gr", vim.lsp.buf.references, vim.tbl_extend("force", opts, { desc = "Referencias" }))
+          vim.keymap.set("n", "K", vim.lsp.buf.hover, vim.tbl_extend("force", opts, { desc = "Documentación" }))
+          vim.keymap.set("n", "<leader>rn", vim.lsp.buf.rename, vim.tbl_extend("force", opts, { desc = "Renombrar símbolo" }))
+          vim.keymap.set("n", "<leader>ca", vim.lsp.buf.code_action, vim.tbl_extend("force", opts, { desc = "Code action" }))
+        end,
+      })
+    end,
   },
   {
     "mason-org/mason-lspconfig.nvim",
@@ -1557,26 +1592,15 @@ return {
       ensure_installed = { "ts_ls", "eslint", "jsonls", "bashls", "lua_ls" },
     },
   },
-  {
-    "neovim/nvim-lspconfig",
-    dependencies = { "saghen/blink.cmp" },
-    config = function()
-      local lspconfig = require("lspconfig")
-      local capabilities = require("blink.cmp").get_lsp_capabilities()
-
-      for _, server in ipairs({ "ts_ls", "eslint", "jsonls", "bashls", "lua_ls" }) do
-        lspconfig[server].setup({ capabilities = capabilities })
-      end
-
-      vim.keymap.set("n", "gd", vim.lsp.buf.definition, { desc = "Ir a definición" })
-      vim.keymap.set("n", "gr", vim.lsp.buf.references, { desc = "Referencias" })
-      vim.keymap.set("n", "K", vim.lsp.buf.hover, { desc = "Documentación" })
-      vim.keymap.set("n", "<leader>rn", vim.lsp.buf.rename, { desc = "Renombrar símbolo" })
-      vim.keymap.set("n", "<leader>ca", vim.lsp.buf.code_action, { desc = "Code action" })
-    end,
-  },
 }
 ```
+
+Note the `dependencies` ordering: `mason-lspconfig.nvim` depends on
+`neovim/nvim-lspconfig`, so lazy.nvim configures `nvim-lspconfig` (which
+sets the `"*"` capabilities default) before `mason-lspconfig.nvim` runs
+its `opts` and auto-enables servers. If Step 5's verification below shows
+completion capabilities aren't actually reaching an attached server,
+that ordering assumption is the first thing to check.
 
 - [ ] **Step 3: Write `nvim/lua/user/plugins/conform.lua`**
 
@@ -1608,16 +1632,34 @@ return {
 }
 ```
 
-- [ ] **Step 5: Verify install and that the language servers get installed by Mason**
+- [ ] **Step 5: Verify install, that Mason actually installs the servers, and that one of them actually attaches to a real buffer**
 
-Run: `nvim --headless "+Lazy! sync" "+qa"`
-Expected: exit code 0.
+Run: `nvim --headless "+Lazy! sync" "+qa" 2>&1 | grep -E "Error in|ENOENT|error:"`
+Expected: no match (exit code alone isn't sufficient evidence — see Task 11).
 
 Run: `nvim --headless "+MasonInstall ts_ls eslint jsonls bashls lua_ls" "+qa"`
 Expected: exit code 0 (Mason downloads and installs each server; takes a minute the first time).
 
 Run: `ls ~/.local/share/nvim/mason/bin/`
 Expected: lists `typescript-language-server`, `vscode-eslint-language-server`, `vscode-json-language-server`, `bash-language-server`, `lua-language-server`.
+
+Installing isn't the same as attaching — confirm a server actually
+attaches to a real buffer and that capabilities merged in correctly:
+
+```bash
+printf 'local function greet(name)\n  return "hi " .. name\nend\n' > /tmp/check.lua
+nvim --headless /tmp/check.lua \
+  -c "lua vim.wait(3000, function() return #vim.lsp.get_clients({bufnr = 0}) > 0 end)" \
+  -c "lua local c = vim.lsp.get_clients({bufnr = 0})[1]; print(c and c.name or 'NO CLIENT ATTACHED')" \
+  -c "lua local c = vim.lsp.get_clients({bufnr = 0})[1]; print(c and c.server_capabilities.completionProvider ~= nil)" \
+  -c "qa" 2>&1
+```
+
+Expected: prints `lua_ls` (confirming a real client attached to the
+buffer, not just that Mason downloaded a binary) then `true` (confirming
+`blink.cmp`'s capabilities actually reached the server via the `"*"`
+config — if this prints `false` or `nil`, the dependency-ordering
+assumption in Step 2 is wrong and needs fixing).
 
 - [ ] **Step 6: Commit**
 
