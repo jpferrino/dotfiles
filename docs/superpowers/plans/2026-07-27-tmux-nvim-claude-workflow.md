@@ -898,10 +898,16 @@ resolve_launch_plan() {
   if [ "$is_git" -eq 1 ]; then
     case "$branch_mode" in
       "Rama nueva")
+        # Defensively re-slugify here too (not just at the caller) so this
+        # function's own contract holds regardless of caller discipline —
+        # WAIT_DIR ends up single-quoted into a tmux send-keys string in
+        # launch_layout, so keeping it alnum+dash-only end-to-end matters.
+        local safe_branch
+        safe_branch="$(slugify "$chosen_branch")"
         if [ "$worktree_mode" = "Sí" ]; then
-          claude_args+=(--worktree "$chosen_branch")
+          claude_args+=(--worktree "$safe_branch")
           launch_dir="$repo_root"
-          wait_dir="$(native_worktree_path "$repo_root" "$chosen_branch")"
+          wait_dir="$(native_worktree_path "$repo_root" "$safe_branch")"
         fi
         ;;
       "Rama existente")
@@ -1002,6 +1008,18 @@ teardown() {
   run git -C "$REPO_DIR/.claude/worktrees/feature-existing" branch --show-current
   [ "$output" = "feature-existing" ]
 }
+
+@test "rama nueva sin worktree crea la rama real en el repo principal" {
+  # Unlike "Rama existente", the new branch's name comes from a `read -r -p`
+  # prompt (real stdin), not fzf — only BRANCH_MODE and WORKTREE_MODE go
+  # through the fzf queue here.
+  printf 'Rama nueva\nNo\n' > "$FZF_QUEUE"
+  PATH="$FAKE_BIN:$PATH" TMUX_PROJECT_NO_ATTACH=1 \
+    bash -c "printf '\nbrand-new-feature\n' | '$BATS_TEST_DIRNAME/../bin/tmux-project' '$REPO_DIR'"
+
+  run git -C "$REPO_DIR" branch --show-current
+  [ "$output" = "brand-new-feature" ]
+}
 ```
 
 - [ ] **Step 6: Run and confirm it fails**
@@ -1060,15 +1078,27 @@ if [ "$IS_GIT" -eq 1 ] && [ "$BRANCH_MODE" = "Rama existente" ]; then
   else
     git -C "$REPO_ROOT" checkout "$CHOSEN_BRANCH"
   fi
+elif [ "$IS_GIT" -eq 1 ] && [ "$BRANCH_MODE" = "Rama nueva" ] && [ "$WORKTREE_MODE" = "No" ]; then
+  # The native --worktree flow (handled entirely by resolve_launch_plan +
+  # claude itself) covers "Rama nueva" + worktree "Sí". This is the only
+  # remaining case where WE must create the branch: a brand new branch,
+  # checked out directly in the main checkout, no worktree isolation.
+  git -C "$REPO_ROOT" checkout -b "$CHOSEN_BRANCH"
 fi
 ```
 
 This replaces the Task 7 block that set `LAUNCH_DIR="$TARGET_DIR"` / `WAIT_DIR=""` / `CLAUDE_ARGS=(-n "$SESSION_LABEL")` directly — those are now computed by `resolve_launch_plan`.
 
+**Note on the four "Rama nueva"/"Rama existente" × worktree combinations** — this is the full matrix, so it's unambiguous:
+- Rama nueva + worktree Sí → `resolve_launch_plan` passes `--worktree` to `claude`; Claude Code itself creates the branch and worktree. No manual git command.
+- Rama nueva + worktree No → the `elif` above: `git checkout -b` in the main checkout.
+- Rama existente + worktree Sí → the `if` above: `git worktree add` onto the existing branch.
+- Rama existente + worktree No → the `if` above: plain `git checkout`.
+
 - [ ] **Step 8: Run the integration tests and confirm they pass**
 
 Run: `bats ~/Projects/dotfiles/tests/tmux-project-git.bats`
-Expected: `2 tests, 0 failures`.
+Expected: `3 tests, 0 failures`.
 
 Run: `bats ~/Projects/dotfiles/tests/tmux-project-plain.bats ~/Projects/dotfiles/tests/tmux-project-lib.bats`
 Expected: all still passing (no regressions in the plain-mode or unit tests).
