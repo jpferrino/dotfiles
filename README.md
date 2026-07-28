@@ -6,13 +6,18 @@ per-project workflow.
 ## Setup (fresh machine)
 
 ```bash
-./install.sh
-./packages/install-packages.sh   # needs sudo, run interactively
+./install.sh                          # symlinks + bootstraps TPM and tmux plugins
+./packages/install-packages.sh        # needs sudo, run interactively
+./packages/install-tree-sitter-cli.sh # needed before neovim compiles parsers
 ./packages/install-neovim.sh
 ./packages/install-font.sh
 ```
 
 Then open a new WezTerm window (or run `tmux-project` from any terminal).
+
+`nvim/lazy-lock.json` is committed so plugin versions are reproducible. After
+a fresh clone, run `:Lazy restore` in neovim to sync the installed plugins back
+to the locked revisions.
 
 ## Usage
 
