@@ -1310,18 +1310,36 @@ return {
 
 - [ ] **Step 2: Write `nvim/lua/user/plugins/treesitter.lua`**
 
+**Correction (found during execution):** the original design used the old
+`nvim-treesitter.configs` / `opts = { ensure_installed = ..., highlight =
+{ enable = true }, ... }` API. `nvim-treesitter`'s default branch is now
+`main`, a full API rewrite — `nvim-treesitter.configs` no longer exists
+(verified: it errors on every neovim startup with "module
+'nvim-treesitter.configs' not found"; confirmed against the plugin's own
+current README). The real API installs parsers via
+`require('nvim-treesitter').install{...}` and turns on highlighting per
+filetype via `vim.treesitter.start()` in a `FileType` autocmd; indentation
+is a separate opt-in `indentexpr` line. The old `incremental_selection`
+module was removed entirely in the rewrite (not replaced) — dropped here
+rather than chased, since `flash.nvim` (Task 12) already covers fast
+in-buffer navigation and nothing else in this plan depends on it.
+
 ```lua
+local ensure_installed = { "lua", "typescript", "tsx", "javascript", "json", "bash", "markdown", "sql" }
+
 return {
   "nvim-treesitter/nvim-treesitter",
   build = ":TSUpdate",
-  opts = {
-    ensure_installed = { "lua", "typescript", "tsx", "javascript", "json", "bash", "markdown", "sql" },
-    highlight = { enable = true },
-    indent = { enable = true },
-    incremental_selection = { enable = true },
-  },
-  config = function(_, opts)
-    require("nvim-treesitter.configs").setup(opts)
+  config = function()
+    require("nvim-treesitter").install(ensure_installed)
+
+    vim.api.nvim_create_autocmd("FileType", {
+      pattern = ensure_installed,
+      callback = function()
+        vim.treesitter.start()
+        vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+      end,
+    })
   end,
 }
 ```
@@ -1339,13 +1357,19 @@ return {
 }
 ```
 
-- [ ] **Step 4: Verify install and that `telescope-fzf-native` built successfully**
+- [ ] **Step 4: Verify install, that `telescope-fzf-native` built successfully, and that treesitter actually starts with no errors**
 
-Run: `nvim --headless "+Lazy! sync" "+qa"`
-Expected: exit code 0.
+Run: `nvim --headless "+Lazy! sync" "+qa" 2>&1`
+Expected: exit code 0 AND no `Error in` text in the output — exit code alone
+isn't enough evidence (a broken plugin `config` function can still exit 0
+while printing an error to stderr).
 
 Run: `ls ~/.local/share/nvim/lazy/telescope-fzf-native.nvim/build/libfzf.so`
 Expected: file exists (confirms `make` succeeded using the `gcc`/`make` already on this machine).
+
+Run: `nvim --headless "$HOME/Projects/dotfiles/nvim/lua/user/plugins/treesitter.lua" -c "lua vim.wait(200)" -c "lua print(vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()] ~= nil)" -c "qa" 2>&1`
+Expected: prints `true` — opening a real `.lua` file triggers the `FileType`
+autocmd, which starts the treesitter highlighter for that buffer.
 
 - [ ] **Step 5: Commit**
 
