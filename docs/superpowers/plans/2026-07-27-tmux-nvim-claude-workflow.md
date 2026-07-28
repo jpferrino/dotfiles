@@ -144,6 +144,18 @@ Expected: one line for `org.wezfurlong.wezterm`.
 
 - [ ] **Step 3: Write `packages/install-neovim.sh`**
 
+**Correction (found by the final whole-branch review):** the original
+script installed the neovim *distribution* (the prebuilt binary tarball)
+into `$HOME/.local/share/nvim` — which is exactly `vim.fn.stdpath("data")`,
+the SAME directory neovim itself uses to store `lazy/` (every plugin),
+`mason/` (every installed language server), and `lazy-lock.json`. The
+script's own `rm -rf "$HOME/.local/share/nvim"` line, meant to clear out a
+stale distribution before extracting a fresh one, was silently also
+wiping every installed plugin and language server on every re-run — the
+one thing you'd actually run this script for (upgrading neovim) would
+have destroyed the rest of the setup. The distribution now installs to
+its own directory, `~/.local/opt/nvim`, well away from `stdpath("data")`.
+
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
@@ -164,12 +176,13 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 curl -fsSL -o "$TMP_DIR/nvim.tar.gz" "$ASSET_URL"
 
-rm -rf "$HOME/.local/share/nvim"
-mkdir -p "$HOME/.local/share/nvim"
-tar -xzf "$TMP_DIR/nvim.tar.gz" -C "$HOME/.local/share/nvim" --strip-components=1
+NVIM_DIST="$HOME/.local/opt/nvim"
+rm -rf "$NVIM_DIST"
+mkdir -p "$NVIM_DIST"
+tar -xzf "$TMP_DIR/nvim.tar.gz" -C "$NVIM_DIST" --strip-components=1
 
 mkdir -p "$HOME/.local/bin"
-ln -sf "$HOME/.local/share/nvim/bin/nvim" "$HOME/.local/bin/nvim"
+ln -sf "$NVIM_DIST/bin/nvim" "$HOME/.local/bin/nvim"
 
 echo "Instalado: $("$HOME/.local/bin/nvim" --version | head -1)"
 ```
