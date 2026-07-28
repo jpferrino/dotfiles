@@ -35,9 +35,53 @@ read -r -p "Nombre de sesión [$DEFAULT_NAME]: " SESSION_LABEL
 SESSION_LABEL="${SESSION_LABEL:-$DEFAULT_NAME}"
 SESSION_NAME="$(sanitize_session_name "$SESSION_LABEL")"
 
-LAUNCH_DIR="$TARGET_DIR"
-WAIT_DIR=""
-CLAUDE_ARGS=(-n "$SESSION_LABEL")
+IS_GIT=0
+REPO_ROOT=""
+BRANCH_MODE=""
+CHOSEN_BRANCH=""
+WORKTREE_MODE="No"
+
+if is_git_repo "$TARGET_DIR"; then
+  IS_GIT=1
+  REPO_ROOT="$(git -C "$TARGET_DIR" rev-parse --show-toplevel)"
+
+  BRANCH_MODE="$(printf '%s\n' "Rama nueva" "Rama existente" "Quedarme en la rama actual" \
+    | fzf --prompt="Rama> " --height=40% --reverse)"
+  [ -n "$BRANCH_MODE" ] || { echo "No se eligió modo de rama." >&2; exit 1; }
+
+  case "$BRANCH_MODE" in
+    "Rama existente")
+      CHOSEN_BRANCH="$(git -C "$REPO_ROOT" branch --format='%(refname:short)' \
+        | fzf --prompt="Elegí rama> " --height=40% --reverse)"
+      [ -n "$CHOSEN_BRANCH" ] || { echo "No se eligió rama." >&2; exit 1; }
+      ;;
+    "Rama nueva")
+      read -r -p "Nombre para la rama/worktree nueva [$SESSION_NAME]: " NEW_BRANCH_NAME
+      CHOSEN_BRANCH="$(slugify "${NEW_BRANCH_NAME:-$SESSION_NAME}")"
+      ;;
+  esac
+
+  if [ "$BRANCH_MODE" != "Quedarme en la rama actual" ]; then
+    WORKTREE_MODE="$(printf '%s\n' "Sí" "No" | fzf --prompt="¿Worktree?> " --height=40% --reverse)"
+    [ -n "$WORKTREE_MODE" ] || { echo "No se eligió si usar worktree." >&2; exit 1; }
+  fi
+fi
+
+mapfile -t PLAN < <(resolve_launch_plan "$IS_GIT" "$REPO_ROOT" "$TARGET_DIR" \
+  "$BRANCH_MODE" "$CHOSEN_BRANCH" "$WORKTREE_MODE" "$SESSION_LABEL")
+LAUNCH_DIR="${PLAN[0]}"
+WAIT_DIR="${PLAN[1]}"
+IFS=$'\x1f' read -r -a CLAUDE_ARGS <<< "${PLAN[2]}"
+
+if [ "$IS_GIT" -eq 1 ] && [ "$BRANCH_MODE" = "Rama existente" ]; then
+  if [ "$WORKTREE_MODE" = "Sí" ]; then
+    if [ ! -d "$LAUNCH_DIR" ]; then
+      git -C "$REPO_ROOT" worktree add "$LAUNCH_DIR" "$CHOSEN_BRANCH"
+    fi
+  else
+    git -C "$REPO_ROOT" checkout "$CHOSEN_BRANCH"
+  fi
+fi
 
 launch_layout() {
   local session="$1" dir="$2" wait_dir="$3"

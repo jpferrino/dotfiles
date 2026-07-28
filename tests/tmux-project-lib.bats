@@ -53,3 +53,44 @@ setup() {
   result="$(native_worktree_path "/repo" "feature-x")"
   [ "$result" = "/repo/.claude/worktrees/feature-x" ]
 }
+
+@test "resolve_launch_plan: rama nueva + worktree usa el flag nativo y arma wait_dir" {
+  run resolve_launch_plan 1 "/repo" "/repo" "Rama nueva" "feature-x" "Sí" "mi-sesion"
+  [ "$status" -eq 0 ]
+  mapfile -t lines <<< "$output"
+  [ "${lines[0]}" = "/repo" ]
+  [ "${lines[1]}" = "/repo/.claude/worktrees/feature-x" ]
+  [[ "${lines[2]}" == *"--worktree"*"feature-x"* ]]
+}
+
+@test "resolve_launch_plan: rama nueva sin worktree se queda en el repo, sin wait_dir" {
+  run resolve_launch_plan 1 "/repo" "/repo" "Rama nueva" "feature-x" "No" "mi-sesion"
+  [ "$status" -eq 0 ]
+  mapfile -t lines <<< "$output"
+  [ "${lines[0]}" = "/repo" ]
+  [ "${lines[1]}" = "" ]
+}
+
+@test "resolve_launch_plan: rama existente + worktree apunta al path del worktree manual" {
+  run resolve_launch_plan 1 "/repo" "/repo" "Rama existente" "bugfix-123" "Sí" "mi-sesion"
+  [ "$status" -eq 0 ]
+  mapfile -t lines <<< "$output"
+  [ "${lines[0]}" = "/repo/.claude/worktrees/bugfix-123" ]
+  [ "${lines[1]}" = "" ]
+}
+
+@test "resolve_launch_plan: rama existente sin worktree se queda en el repo" {
+  run resolve_launch_plan 1 "/repo" "/repo" "Rama existente" "bugfix-123" "No" "mi-sesion"
+  [ "$status" -eq 0 ]
+  mapfile -t lines <<< "$output"
+  [ "${lines[0]}" = "/repo" ]
+  [ "${lines[1]}" = "" ]
+}
+
+@test "resolve_launch_plan: carpeta sin git ignora rama/worktree" {
+  run resolve_launch_plan 0 "" "/home/juanpablo" "" "" "No" "home"
+  [ "$status" -eq 0 ]
+  mapfile -t lines <<< "$output"
+  [ "${lines[0]}" = "/home/juanpablo" ]
+  [ "${lines[1]}" = "" ]
+}

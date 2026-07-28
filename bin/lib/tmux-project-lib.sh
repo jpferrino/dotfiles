@@ -32,3 +32,40 @@ native_worktree_path() {
   local repo_root="$1" name="$2"
   printf '%s/.claude/worktrees/%s' "$repo_root" "$name"
 }
+
+# resolve_launch_plan <is_git 0|1> <repo_root> <target_dir> <branch_mode> \
+#                      <chosen_branch> <worktree_mode Sí|No> <session_label>
+# Prints 3 lines: LAUNCH_DIR, WAIT_DIR (may be empty), CLAUDE_ARGS (joined
+# with \x1f so callers can split reliably even if an arg has spaces).
+resolve_launch_plan() {
+  local is_git="$1" repo_root="$2" target_dir="$3" branch_mode="$4" \
+        chosen_branch="$5" worktree_mode="$6" session_label="$7"
+
+  local launch_dir="$target_dir"
+  local wait_dir=""
+  local claude_args=(-n "$session_label")
+
+  if [ "$is_git" -eq 1 ]; then
+    case "$branch_mode" in
+      "Rama nueva")
+        if [ "$worktree_mode" = "Sí" ]; then
+          claude_args+=(--worktree "$chosen_branch")
+          launch_dir="$repo_root"
+          wait_dir="$(native_worktree_path "$repo_root" "$chosen_branch")"
+        fi
+        ;;
+      "Rama existente")
+        if [ "$worktree_mode" = "Sí" ]; then
+          launch_dir="$(native_worktree_path "$repo_root" "$(slugify "$chosen_branch")")"
+        else
+          launch_dir="$repo_root"
+        fi
+        ;;
+    esac
+  fi
+
+  printf '%s\n' "$launch_dir"
+  printf '%s\n' "$wait_dir"
+  printf '%s\x1f' "${claude_args[@]}"
+  printf '\n'
+}
