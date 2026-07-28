@@ -18,5 +18,6 @@ link "$DOTFILES_DIR/tmux/tmux.conf" "$HOME/.tmux.conf"
 link "$DOTFILES_DIR/nvim" "$HOME/.config/nvim"
 link "$DOTFILES_DIR/wezterm" "$HOME/.config/wezterm"
 link "$DOTFILES_DIR/bin/tmux-project" "$HOME/.local/bin/tmux-project"
+link "$DOTFILES_DIR/bin/tmux-project-sync-claude-name" "$HOME/.local/bin/tmux-project-sync-claude-name"
 
 echo "Listo. Si todavía no corriste packages/install-packages.sh, hacelo ahora."
