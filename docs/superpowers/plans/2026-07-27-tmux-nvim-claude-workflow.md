@@ -1380,8 +1380,10 @@ in-buffer navigation and nothing else in this plan depends on it.
 local ensure_installed = { "lua", "typescript", "tsx", "javascript", "json", "bash", "markdown", "sql" }
 -- Parser names and neovim FileType values aren't 1:1 — the bash parser
 -- covers both "sh" and "bash" filetypes, but "bash" alone as a pattern
--- never matches a real .sh file (its filetype is "sh").
-local filetypes = { "lua", "typescript", "tsx", "javascript", "json", "sh", "bash", "markdown", "sql" }
+-- never matches a real .sh file (its filetype is "sh"). Same story for
+-- .tsx: the tsx *parser* is named "tsx", but neovim's real filetype for a
+-- .tsx buffer is "typescriptreact" — "tsx" alone never matches.
+local filetypes = { "lua", "typescript", "typescriptreact", "javascript", "json", "sh", "bash", "markdown", "sql" }
 
 return {
   "nvim-treesitter/nvim-treesitter",
@@ -1436,6 +1438,18 @@ nvim --headless /tmp/check.sh -c "lua vim.wait(200)" -c "lua print(vim.treesitte
 
 Expected: prints `true` — confirms the `bash` parser (which does need the
 `tree-sitter` CLI to compile) actually built and is highlighting.
+
+Also check `.tsx` specifically — its filetype (`typescriptreact`) differs
+from its parser name (`tsx`) the same way `.sh`'s filetype differs from
+the `bash` parser name, and this project's actual codebase (`aical/app`)
+is full of `.tsx` files:
+
+```bash
+printf 'export default function X() { return null }\n' > /tmp/check.tsx
+nvim --headless /tmp/check.tsx -c "lua vim.wait(200)" -c "lua print(vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()] ~= nil)" -c "qa" 2>&1
+```
+
+Expected: prints `true`.
 
 - [ ] **Step 5: Commit**
 
