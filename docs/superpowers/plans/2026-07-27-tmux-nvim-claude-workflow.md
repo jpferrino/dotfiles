@@ -1859,11 +1859,13 @@ install from Task 2) has no `show-config` subcommand — verified with
 `flatpak run org.wezfurlong.wezterm --help`. Use `show-keys` instead: it
 loads the config file (so any Lua error still surfaces) and additionally
 prints the resolved keybindings, which doubles as confirmation that the
-`Super+P` keybind actually parsed.
+`Super+P` keybind actually parsed. `--config-file` is a *global* option —
+it must come before the subcommand, not after (`show-keys --config-file
+...` fails with "unexpected argument").
 
-Run: `flatpak run org.wezfurlong.wezterm show-keys --config-file ~/Projects/dotfiles/wezterm/wezterm.lua | head -20`
-Expected: no Lua error on stderr, and the `Super+P` binding for
-`tmux-project` appears somewhere in the output.
+Run: `flatpak run org.wezfurlong.wezterm --config-file ~/Projects/dotfiles/wezterm/wezterm.lua show-keys | grep -i SUPER`
+Expected: no Lua error on stderr, and one line reads
+`SUPER p -> SpawnCommandInNewWindow(SpawnCommand ... args=["/home/juanpablo/.local/bin/tmux-project"])`.
 
 - [ ] **Step 3: Commit**
 
