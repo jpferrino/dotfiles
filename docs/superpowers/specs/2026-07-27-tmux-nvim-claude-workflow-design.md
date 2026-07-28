@@ -109,16 +109,23 @@ de carpeta).
 terminal (secuencia OSC). `/rename <nombre>` dentro de la sesión hace lo
 mismo en caliente.
 
-Hook global de tmux, condicionado a la pane user option `@role=claude` para
-no reaccionar a cambios de título de nvim o de la terminal:
+**Corrección (encontrada durante la implementación):** tmux no tiene un
+hook que dispare cuando cambia el título de un pane — `pane-title-changed`
+no existe (verificado contra `man tmux` en tmux 3.4 y contra el CHANGES de
+tmux upstream). El mecanismo real usa `status-interval` (la misma técnica
+que ya usa `tmux-continuum` para su autosave periódico): un script chico
+corre en cada refresco de la status bar y renombra la sesión si el título
+del pane con `@role=claude` cambió desde la última vez. Es polling, no
+push, pero con `status-interval 2` el retraso es imperceptible.
 
 ```tmux
-set-hook -g pane-title-changed 'if-shell -F "#{==:#{@role},claude}" "rename-session -t #{session_name} \"#{pane_title}\""'
+set -g status-interval 2
+set -g status-right '#(~/.local/bin/tmux-project-sync-claude-name "#{session_name}")#[default]'
 ```
 
 Resultado: renombrar la sesión de Claude (al arrancar o con `/rename`)
-renombra sola la sesión de tmux — el "grupo" queda sincronizado sin
-intervención manual.
+renombra sola la sesión de tmux en un plazo de hasta 2 segundos — el
+"grupo" queda sincronizado sin intervención manual.
 
 ## Config de tmux (`~/.tmux.conf`)
 

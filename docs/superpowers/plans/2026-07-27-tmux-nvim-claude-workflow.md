@@ -329,16 +329,115 @@ git commit -m "Add TPM and tmux plugin list"
 
 ---
 
-### Task 5: tmux.conf — pane navigation bridge and session-rename hook
+### Task 5: tmux.conf — pane navigation bridge and session-rename sync
+
+**Correction (found during execution):** the original design called this a
+`pane-title-changed` hook. That hook does not exist in tmux — verified
+against `man tmux` on this machine (tmux 3.4) and against upstream tmux's
+CHANGES file; tmux has no hook that fires when a pane's title changes. The
+real mechanism below reuses `status-interval` (the same technique
+`tmux-continuum`, already one of our plugins, uses for its periodic
+autosave): a tiny script runs on every status-bar refresh and renames the
+session if the Claude pane's title has changed since last check. This is
+polling, not push, but at `status-interval 2` the lag is imperceptible.
 
 **Files:**
-- Modify: `~/Projects/dotfiles/tmux/tmux.conf` (append navigation + hook block)
+- Create: `~/Projects/dotfiles/bin/tmux-project-sync-claude-name`
+- Test: `~/Projects/dotfiles/tests/tmux-project-sync-claude-name.bats`
+- Modify: `~/Projects/dotfiles/tmux/tmux.conf` (append navigation block +
+  `status-interval` + the sync call in `status-right`)
+- Modify: `~/Projects/dotfiles/install.sh` (add one more `link` call, same
+  pattern as the existing `bin/tmux-project` line, so a fresh machine picks
+  up this script too)
 
 **Interfaces:**
 - Consumes: the `@role` pane user option, which Task 7 sets on the Claude pane.
-- Produces: `Ctrl+h/j/k/l` pane navigation that cooperates with `smart-splits.nvim` (Task 12); a global `pane-title-changed` hook that renames the session to match the Claude pane's title.
+- Produces: `Ctrl+h/j/k/l` pane navigation that cooperates with `smart-splits.nvim` (Task 12); `bin/tmux-project-sync-claude-name <session>` — idempotent, renames the session to match the `@role=claude` pane's current title if they differ, no-ops otherwise.
 
-- [ ] **Step 1: Append the navigation + hook block to `tmux/tmux.conf`**
+- [ ] **Step 1: Write the failing test**
+
+```bash
+#!/usr/bin/env bats
+
+setup() {
+  SESSION="$(basename "$(mktemp -u /tmp/tpsyncXXXXXX)")"
+  tmux new-session -d -s "$SESSION"
+}
+
+teardown() {
+  tmux kill-session -t "$SESSION" 2>/dev/null || true
+}
+
+@test "renames the session to match the @role=claude pane's title" {
+  tmux set-option -p -t "${SESSION}:1.1" @role claude
+  tmux select-pane -t "${SESSION}:1.1" -T "renamed-by-sync"
+
+  run "$BATS_TEST_DIRNAME/../bin/tmux-project-sync-claude-name" "$SESSION"
+  [ "$status" -eq 0 ]
+
+  run tmux display-message -p -t renamed-by-sync '#{session_name}'
+  [ "$output" = "renamed-by-sync" ]
+  SESSION="renamed-by-sync"
+}
+
+@test "no-ops when the title already matches the session name" {
+  tmux set-option -p -t "${SESSION}:1.1" @role claude
+  tmux select-pane -t "${SESSION}:1.1" -T "$SESSION"
+
+  run "$BATS_TEST_DIRNAME/../bin/tmux-project-sync-claude-name" "$SESSION"
+  [ "$status" -eq 0 ]
+
+  run tmux display-message -p -t "$SESSION" '#{session_name}'
+  [ "$output" = "$SESSION" ]
+}
+
+@test "no-ops when no pane has @role=claude" {
+  run "$BATS_TEST_DIRNAME/../bin/tmux-project-sync-claude-name" "$SESSION"
+  [ "$status" -eq 0 ]
+
+  run tmux display-message -p -t "$SESSION" '#{session_name}'
+  [ "$output" = "$SESSION" ]
+}
+```
+
+- [ ] **Step 2: Run the test and confirm it fails**
+
+Run: `bats ~/Projects/dotfiles/tests/tmux-project-sync-claude-name.bats`
+Expected: FAIL — `bin/tmux-project-sync-claude-name` does not exist yet.
+
+- [ ] **Step 3: Write `bin/tmux-project-sync-claude-name`**
+
+```bash
+#!/usr/bin/env bash
+# Called periodically from tmux's status-right (via status-interval), since
+# tmux has no hook that fires on a pane's title changing. Renames the
+# session to match the @role=claude pane's current title when they differ.
+set -euo pipefail
+
+session="${1:-}"
+[ -n "$session" ] || exit 0
+
+claude_pane="$(tmux list-panes -t "$session" -F '#{pane_id} #{@role}' 2>/dev/null \
+  | awk '$2 == "claude" { print $1; exit }')"
+[ -n "$claude_pane" ] || exit 0
+
+title="$(tmux display-message -p -t "$claude_pane" '#{pane_title}' 2>/dev/null || true)"
+[ -n "$title" ] || exit 0
+[ "$title" = "$session" ] && exit 0
+
+tmux rename-session -t "$session" "$title"
+```
+
+```bash
+chmod +x ~/Projects/dotfiles/bin/tmux-project-sync-claude-name
+```
+
+- [ ] **Step 4: Run the test and confirm it passes**
+
+Run: `bats ~/Projects/dotfiles/tests/tmux-project-sync-claude-name.bats`
+Expected: `3 tests, 0 failures`.
+
+- [ ] **Step 5: Append the navigation block and wire the sync script into `tmux/tmux.conf`**
 
 ```tmux
 
@@ -356,33 +455,52 @@ bind-key -T copy-mode-vi C-k select-pane -U
 bind-key -T copy-mode-vi C-l select-pane -R
 
 # --- Sync tmux session name with the Claude pane's title ---
-set-hook -g pane-title-changed 'if-shell -F "#{==:#{@role},claude}" "rename-session -t #{session_name} \"#{pane_title}\""'
+# tmux has no hook for "pane title changed", so this piggybacks on the
+# periodic status-bar refresh instead (same technique tmux-continuum uses
+# for its autosave).
+set -g status-interval 2
+set -g status-right '#(~/.local/bin/tmux-project-sync-claude-name "#{session_name}")#[default]'
 ```
 
-- [ ] **Step 2: Verify the hook is registered**
+Note: `status-right` runs the command in a subshell for its side effect
+(the rename) and displays whatever it prints to stdout — our script prints
+nothing on success, so this is invisible in the status bar itself.
 
-Run: `tmux -f ~/Projects/dotfiles/tmux/tmux.conf new-session -d -s tp-verify-hook`
-Run: `tmux show-hooks -g | grep pane-title-changed`
-Expected: one line showing the `rename-session` hook.
+- [ ] **Step 6: Add the new script to `install.sh` and re-run it**
 
-- [ ] **Step 3: Verify the hook actually renames the session**
+In `install.sh`, add one more line next to the existing
+`link "$DOTFILES_DIR/bin/tmux-project" "$HOME/.local/bin/tmux-project"`:
 
 ```bash
-tmux set-option -p -t tp-verify-hook:1.1 @role claude
-tmux select-pane -t tp-verify-hook:1.1 -T "renamed-by-hook"
-tmux display-message -p -t tp-verify-hook '#{session_name}'
+link "$DOTFILES_DIR/bin/tmux-project-sync-claude-name" "$HOME/.local/bin/tmux-project-sync-claude-name"
 ```
 
-Expected: the last command prints `renamed-by-hook`.
+```bash
+~/Projects/dotfiles/install.sh
+readlink -f ~/.local/bin/tmux-project-sync-claude-name
+```
 
-Run: `tmux kill-session -t renamed-by-hook`
+Expected: resolves to `~/Projects/dotfiles/bin/tmux-project-sync-claude-name`.
 
-- [ ] **Step 4: Commit**
+```bash
+tmux -f ~/Projects/dotfiles/tmux/tmux.conf new-session -d -s tp-verify-sync
+tmux set-option -p -t tp-verify-sync:1.1 @role claude
+tmux select-pane -t tp-verify-sync:1.1 -T "renamed-live"
+sleep 3
+tmux display-message -p -t renamed-live '#{session_name}'
+```
+
+Expected: the last command prints `renamed-live` (the 3-second sleep lets
+one `status-interval 2` refresh happen).
+
+Run: `tmux kill-session -t renamed-live`
+
+- [ ] **Step 7: Commit**
 
 ```bash
 cd ~/Projects/dotfiles
-git add tmux/tmux.conf
-git commit -m "Add tmux pane navigation bridge and session-rename hook"
+git add bin/tmux-project-sync-claude-name tests/tmux-project-sync-claude-name.bats tmux/tmux.conf install.sh
+git commit -m "Add tmux pane navigation bridge and session-rename sync"
 ```
 
 ---
