@@ -1637,8 +1637,8 @@ return {
 Run: `nvim --headless "+Lazy! sync" "+qa" 2>&1 | grep -E "Error in|ENOENT|error:"`
 Expected: no match (exit code alone isn't sufficient evidence — see Task 11).
 
-Run: `nvim --headless "+MasonInstall ts_ls eslint jsonls bashls lua_ls" "+qa"`
-Expected: exit code 0 (Mason downloads and installs each server; takes a minute the first time).
+Run: `nvim --headless "+LspInstall ts_ls eslint jsonls bashls lua_ls" "+qa"`
+Expected: exit code 0 (Mason downloads and installs each server; takes a minute the first time). Use `:LspInstall`, not `:MasonInstall` — Mason's own install command wants Mason package names (`typescript-language-server`, ...), not lspconfig server names; `:LspInstall` is `mason-lspconfig.nvim`'s command that does that translation.
 
 Run: `ls ~/.local/share/nvim/mason/bin/`
 Expected: lists `typescript-language-server`, `vscode-eslint-language-server`, `vscode-json-language-server`, `bash-language-server`, `lua-language-server`.
