@@ -18,4 +18,16 @@ link "$DOTFILES_DIR/nvim" "$HOME/.config/nvim"
 link "$DOTFILES_DIR/wezterm" "$HOME/.config/wezterm"
 link "$DOTFILES_DIR/herdr/config.toml" "$HOME/.config/herdr/config.toml"
 
+# --- herdr plugins ---
+install_herdr_plugin() {
+  local repo="$1"
+  herdr plugin install "$repo"
+}
+
+install_herdr_plugin "cloudmanic/herdr-plus"
+install_herdr_plugin "persiyanov/herdr-reviewr"
+install_herdr_plugin "lmilojevicc/herdr-splits.nvim"
+install_herdr_plugin "bcihanc/herdr-claude-session-title"
+herdr plugin action invoke bcihanc.claude-session-title.install
+
 echo "Listo. Si todavía no corriste packages/install-packages.sh, hacelo ahora."

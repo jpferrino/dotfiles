@@ -18,3 +18,9 @@ rows = [
   ["state_icon", "workspace", "tab"],
   ["agent"],
 ]
+
+[[keys.command]]
+key = "prefix+r"
+type = "plugin_action"
+command = "persiyanov.reviewr.toggle"
+description = "panel de diff + CI"
