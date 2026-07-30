@@ -62,8 +62,19 @@ El nombre del **workspace** lo fija el launcher al crearlo (repo+branch, ej.
 `aical/feature-x`) y **no** se sincroniza con el nombre de sesión de ningún
 agente individual — sería ambiguo con varios agentes por workspace. En
 cambio, cada **tab de agente** se renombra con el nombre de sesión de ESE
-agente puntual, vía el plugin `qu8n/herdr-automatic-rename` (auto-renaming
-de tabs estilo tmux + numeración 1-9 para saltar).
+agente puntual, vía el plugin `bcihanc/herdr-claude-session-title`.
+
+**Corrección (encontrada al escribir el plan):** durante la interview se
+había confirmado `qu8n/herdr-automatic-rename` para esto, pero ese plugin
+solo muestra el proceso en primer plano de cada tab (`nvim`/`claude`/`zsh`)
++ un prefijo `[N]` de numeración — no lee el nombre puesto con `/rename`.
+El plugin correcto es `bcihanc/herdr-claude-session-title`: registra un
+hook con Claude Code (`SessionStart`/`UserPromptSubmit`/`Stop`, vía
+`~/.claude/settings.json`) que lee el título custom del transcript de la
+sesión y lo reporta al servidor de herdr como metadata del pane. Requiere
+herdr >= 0.7.0 y `python3` en el PATH. `qu8n/herdr-automatic-rename` queda
+descartado — la numeración 1-9 para saltar entre tabs ya funciona nativa
+(`prefix+1..9`) sin necesitar ningún plugin.
 
 ### Subagentes internos (Task tool de Claude Code)
 
@@ -82,12 +93,12 @@ resolverlo.
 | herdr-plus | `herdr plugin install cloudmanic/herdr-plus` | Projects + Worktree Auto-Layout + Quick Actions |
 | herdr-reviewr | `herdr plugin install persiyanov/herdr-reviewr` | panel de diff + CI, ver abajo |
 | herdr-splits.nvim (lado herdr) | `herdr plugin install lmilojevicc/herdr-splits.nvim` | navegación nvim↔panes |
-| herdr-automatic-rename | `herdr plugin install qu8n/herdr-automatic-rename` | rename-sync de tabs |
+| herdr-claude-session-title | `herdr plugin install bcihanc/herdr-claude-session-title` + `herdr plugin action invoke bcihanc.claude-session-title.install` | rename-sync de tabs (requiere `python3`) |
 | Codex CLI | pendiente de instalar | integración `herdr integration install codex` |
 | Pi CLI | pendiente de instalar | integración `herdr integration install pi` |
 | `gh` CLI (autenticado) | apt / instalación existente a confirmar | requerido por herdr-reviewr para leer CI checks |
-| `herdr-agents.nvim` (plugin nvim) | lazy.nvim | bridge nvim→agente, reemplaza `claude-bridge.lua` |
-| `herdr-splits.nvim` (plugin nvim) | lazy.nvim | navegación, reemplaza `smart-splits.nvim` |
+| `ctbaum/herdr-agents.nvim` (plugin nvim) | lazy.nvim | bridge nvim→agente, reemplaza `claude-bridge.lua`; depende de `coder/claudecode.nvim`, `ishiooon/codex.nvim` y `folke/snacks.nvim` |
+| `lmilojevicc/herdr-splits.nvim` (plugin nvim) | lazy.nvim | navegación, reemplaza `smart-splits.nvim` |
 
 Integraciones de agente a instalar: `herdr integration install claude`,
 `codex`, `pi`.
@@ -161,11 +172,45 @@ el uso diario.
 ## Bridge nvim → agente
 
 Se reemplaza el módulo propio `lua/user/claude-bridge.lua` (y su test
-`claude_bridge_spec.lua`) por el plugin de terceros **`herdr-agents.nvim`**.
-Expone `:ClaudeCode*`, `:Codex*`, `:ClaudeHerdrSendSelection`,
-`:ClaudeHerdrSendDiagnostics` sin bindear teclas por su cuenta — los
-keymaps bajo `<leader>c` se definen en `keymaps.lua` igual que antes, pero
-apuntando a los comandos de este plugin en vez de a funciones propias.
+`claude_bridge_spec.lua`) por el plugin de terceros **`ctbaum/herdr-agents.nvim`**.
+Spec de instalación (lazy.nvim), verbatim del README:
+
+```lua
+local inside_herdr = vim.env.HERDR_SOCKET_PATH and vim.env.HERDR_SOCKET_PATH ~= ""
+
+return {
+  "ctbaum/herdr-agents.nvim",
+  cond = inside_herdr,
+  lazy = false,
+  dependencies = {
+    { "coder/claudecode.nvim", dependencies = { "folke/snacks.nvim" } },
+    { "ishiooon/codex.nvim", dependencies = { "folke/snacks.nvim" } },
+  },
+  opts = {
+    claude = { enabled = true },
+    codex = { enabled = true },
+  },
+}
+```
+
+No instala keymaps por su cuenta. Expone `:ClaudeCode*`/`:Codex*` (de las
+plugins upstream) más `:ClaudeHerdrSendSelection`, `:ClaudeHerdrSendDiagnostics`,
+`:CodexHerdrSendDiagnostics`, `:CodexSend`, y la API Lua
+`require("herdr-agents").send(agent, text)` / `.open(agent)` / `.focus(agent)`.
+
+**Decisión de diseño:** no se usa `:ClaudeHerdrSendSelection` para el
+keymap de selección — no está documentado si manda el texto completo
+seleccionado o una referencia compacta, y el diseño original (elegido
+explícitamente en la migración de tmux: *"Referencia @archivo:líneas"*)
+quiere específicamente lo segundo, para no gastar tokens pegando código
+que el agente puede leer solo. En cambio, se conserva el módulo propio
+(renombrado `lua/user/herdr-bridge.lua`) con el mismo `format_reference()`,
+`relative_path()`, `send_selection()`, `send_current_line()`, `send_file()`
+de antes — solo se reemplaza el transporte interno: donde antes
+`send_to_claude()` hacía `find_claude_pane()` + `tmux send-keys`, ahora
+hace `require("herdr-agents").send("claude", text)`. Los keymaps en
+`keymaps.lua` quedan textualmente iguales a los de antes, apuntando al
+módulo renombrado.
 
 ## Navegación nvim ↔ panes
 
@@ -224,7 +269,7 @@ agentes (`[ui.sidebar.agents]`) que muestra `state_icon`/`workspace`/`tab`/
   workspaces con agentes trabajando en paralelo). Sonido apagado por
   default.
 - Plugins instalados: `herdr-plus`, `herdr-reviewr`, `herdr-splits.nvim`
-  (lado herdr), `herdr-automatic-rename`.
+  (lado herdr), `herdr-claude-session-title`.
 - Integraciones de agente: `claude`, `codex`, `pi`.
 
 ## Organización del repo de dotfiles (cambios)
@@ -238,10 +283,13 @@ agentes (`[ui.sidebar.agents]`) que muestra `state_icon`/`workspace`/`tab`/
 ├── bin/herdr-open-ref            → symlink ~/.local/bin/...              [nuevo, paso 4 del bridge de archivo]
 ├── nvim/lua/user/plugins/herdr-agents.lua  [nuevo]
 ├── nvim/lua/user/plugins/herdr-splits.lua  [nuevo, reemplaza smart-splits.lua]
+├── nvim/lua/user/herdr-bridge.lua          [nuevo, reemplaza claude-bridge.lua]
+├── nvim/tests/herdr_bridge_spec.lua        [nuevo, reemplaza claude_bridge_spec.lua]
 ├── tmux/                         [eliminado]
 ├── bin/tmux-project*             [eliminado]
 ├── bin/lib/tmux-project-lib.sh   [eliminado]
 ├── nvim/lua/user/claude-bridge.lua [eliminado]
+├── nvim/tests/claude_bridge_spec.lua [eliminado]
 └── tests/tmux-*.bats             [eliminado]
 ```
 
@@ -252,7 +300,7 @@ patrón ya usado para TPM).
 ## Verificación
 
 1. herdr, herdr-plus, herdr-reviewr, herdr-splits.nvim y
-   herdr-automatic-rename instalados y visibles en `herdr plugin list`.
+   herdr-claude-session-title instalados y visibles en `herdr plugin list`.
 2. Integraciones `claude`/`codex`/`pi` instaladas
    (`herdr integration install <agente>`), Codex y Pi CLI presentes.
 3. Lanzar `aical` sin worktree: workspace nuevo, tab `claude` con Claude
@@ -264,7 +312,7 @@ patrón ya usado para TPM).
 5. Abrir un segundo agente (Codex) en el mismo workspace: aparece como tab
    propio, `prefix+1`/`prefix+2` saltan entre ambos.
 6. `/rename` (o equivalente) en un agente: el tab correspondiente se
-   renombra solo, vía herdr-automatic-rename.
+   renombra solo, vía herdr-claude-session-title.
 7. Copy-mode: seleccionar una referencia `archivo:línea` del output del
    agente, copiarla, y confirmar que el keybinding propio abre el archivo
    en nvim en la línea correcta.
