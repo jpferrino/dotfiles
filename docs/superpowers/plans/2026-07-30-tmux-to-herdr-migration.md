@@ -222,6 +222,13 @@ git commit -m "Add base herdr config.toml (theme, notifications, sidebar)"
 
 - [ ] **Step 1: Agregar el bootstrap de plugins a `install.sh`**
 
+**Corrección (encontrada al implementar):** `herdr plugin install` pide
+confirmación interactiva (`[y/N]`) salvo que se le pase `-y`/`--yes`
+(confirmado contra `herdr plugin install --help` en esta máquina). Sin ese
+flag, correr `install.sh` sin una TTY real (por ejemplo desde este mismo
+flujo de subagentes) aborta con exit 2 apenas llega al primer plugin,
+`set -e` mediante. El bloque de abajo ya incluye `--yes`.
+
 Insertar este bloque justo antes de la línea final
 `echo "Listo. Si todavía no corriste packages/install-packages.sh, hacelo ahora."`:
 
@@ -229,7 +236,7 @@ Insertar este bloque justo antes de la línea final
 # --- herdr plugins ---
 install_herdr_plugin() {
   local repo="$1"
-  herdr plugin install "$repo"
+  herdr plugin install "$repo" --yes
 }
 
 install_herdr_plugin "cloudmanic/herdr-plus"
@@ -257,23 +264,20 @@ description = "panel de diff + CI"
 Run: `bats tests/herdr-config.bats`
 Expected: `2 tests, 0 failures` (sigue pasando con el bloque nuevo agregado).
 
-- [ ] **Step 4: Correr `install.sh` dos veces y confirmar que la segunda
-  corrida no falla por reinstalar un plugin ya instalado**
+- [ ] **Step 4: Correr `install.sh` dos veces desde una TTY real y
+  confirmar que la segunda corrida no falla por reinstalar un plugin ya
+  instalado**
 
-Run: `./install.sh && ./install.sh`
+Run (desde una terminal real, no un subprocess sin TTY):
+`./install.sh && ./install.sh`
 Expected: ambas corridas terminan con el mensaje final "Listo...", sin
-abortar por `set -e`. Si la segunda corrida SÍ aborta porque
-`herdr plugin install` devuelve código de error cuando el plugin ya está
-instalado, cambiar `install_herdr_plugin` a:
-
-```bash
-install_herdr_plugin() {
-  local repo="$1"
-  herdr plugin install "$repo" 2>/dev/null || true
-}
-```
-
-y volver a correr el Step 4 para confirmar que con ese cambio sí es
+abortar por `set -e`, y `herdr plugin list` muestra los 4 plugins
+instalados y `enabled`. Con `--yes` ya puesto (Step 1), reinstalar un
+plugin existente no es un error para esta versión de herdr — no debería
+hacer falta ningún fallback adicional. Si de todas formas la segunda
+corrida aborta, agregar `|| true` al final de la línea
+`herdr plugin install "$repo" --yes` dentro de `install_herdr_plugin` y
+volver a correr este Step para confirmar que con ese cambio sí es
 idempotente.
 
 - [ ] **Step 5: Commit**
