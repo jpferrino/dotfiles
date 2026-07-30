@@ -1,0 +1,5 @@
+repo = "dotfiles"
+
+[[tabs]]
+name = "claude"
+command = "claude"

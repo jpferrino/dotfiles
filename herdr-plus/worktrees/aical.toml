@@ -1,0 +1,5 @@
+repo = "aical"
+
+[[tabs]]
+name = "claude"
+command = "claude"
