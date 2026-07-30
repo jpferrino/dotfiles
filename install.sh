@@ -19,6 +19,7 @@ link "$DOTFILES_DIR/wezterm" "$HOME/.config/wezterm"
 link "$DOTFILES_DIR/herdr/config.toml" "$HOME/.config/herdr/config.toml"
 link "$DOTFILES_DIR/herdr-plus/projects" "$HOME/.config/herdr-plus/projects"
 link "$DOTFILES_DIR/herdr-plus/worktrees" "$HOME/.config/herdr-plus/worktrees"
+link "$DOTFILES_DIR/bin/herdr-worktree-launch" "$HOME/.local/bin/herdr-worktree-launch"
 
 # --- herdr plugins ---
 install_herdr_plugin() {

@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/lib/herdr-project-lib.sh"
+
+REPO="${1:-$PWD}"
+REPO="$(cd "$REPO" && pwd)"
+
+if ! is_git_repo "$REPO"; then
+  echo "No es un repo git: $REPO" >&2
+  exit 1
+fi
+
+DEFAULT_LABEL="$(default_session_name "$REPO")"
+read -r -p "Nombre de sesión [$DEFAULT_LABEL]: " SESSION_LABEL
+SESSION_LABEL="${SESSION_LABEL:-$DEFAULT_LABEL}"
+SESSION_LABEL="$(sanitize_label "$SESSION_LABEL")"
+
+WORKTREE_MODE="$(printf '%s\n' "Sí" "No" | fzf --prompt="¿Worktree?> " --height=40% --reverse)"
+[ -n "$WORKTREE_MODE" ] || { echo "No se eligió si usar worktree." >&2; exit 1; }
+
+BRANCH_CHOICE=""
+if [ "$WORKTREE_MODE" = "Sí" ]; then
+  BRANCH_CHOICE="$( { printf '%s\n' "+ Nueva rama"; git -C "$REPO" branch --format='%(refname:short)'; } \
+    | fzf --prompt="Rama para el worktree> " --height=40% --reverse )"
+  [ -n "$BRANCH_CHOICE" ] || { echo "No se eligió rama." >&2; exit 1; }
+  if [ "$BRANCH_CHOICE" = "+ Nueva rama" ]; then
+    read -r -p "Nombre para la rama nueva [$SESSION_LABEL]: " NEW_BRANCH
+    BRANCH_CHOICE="$(slugify "${NEW_BRANCH:-$SESSION_LABEL}")"
+  fi
+else
+  BRANCH_CHOICE="$( { printf '%s\n' "(quedarme en la rama actual)"; git -C "$REPO" branch --format='%(refname:short)'; } \
+    | fzf --prompt="Rama> " --height=40% --reverse )"
+  [ -n "$BRANCH_CHOICE" ] || { echo "No se eligió rama." >&2; exit 1; }
+  if [ "$BRANCH_CHOICE" = "(quedarme en la rama actual)" ]; then
+    BRANCH_CHOICE=""
+  fi
+fi
+
+mapfile -t PLAN < <(resolve_worktree_launch "$WORKTREE_MODE" "$BRANCH_CHOICE" "$SESSION_LABEL")
+MODE="${PLAN[0]}"
+CHECKOUT_BRANCH="${PLAN[1]}"
+IFS=$'\x1f' read -r -a HERDR_ARGS <<< "${PLAN[2]}"
+
+case "$MODE" in
+  worktree)
+    herdr worktree create --cwd "$REPO" "${HERDR_ARGS[@]}"
+    ;;
+  checkout)
+    git -C "$REPO" checkout "$CHECKOUT_BRANCH"
+    herdr workspace create --cwd "$REPO" "${HERDR_ARGS[@]}"
+    ;;
+  none)
+    herdr workspace create --cwd "$REPO" "${HERDR_ARGS[@]}"
+    ;;
+esac

@@ -12,7 +12,7 @@ return {
       key = "p",
       mods = "SUPER",
       action = wezterm.action.SpawnCommandInNewWindow({
-        args = { os.getenv("HOME") .. "/.local/bin/tmux-project" },
+        args = { os.getenv("HOME") .. "/.local/bin/herdr-worktree-launch" },
       }),
     },
   },
