@@ -21,7 +21,7 @@ link "$DOTFILES_DIR/herdr/config.toml" "$HOME/.config/herdr/config.toml"
 # --- herdr plugins ---
 install_herdr_plugin() {
   local repo="$1"
-  herdr plugin install "$repo"
+  herdr plugin install "$repo" --yes
 }
 
 install_herdr_plugin "cloudmanic/herdr-plus"
