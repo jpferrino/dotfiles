@@ -99,11 +99,24 @@ link "$DOTFILES_DIR/wezterm" "$HOME/.config/wezterm"
 echo "Listo. Si todavía no corriste packages/install-packages.sh, hacelo ahora."
 ```
 
-- [ ] **Step 3: Confirmar que no queda ninguna referencia a tmux**
+- [ ] **Step 3: Confirmar que no queda ninguna referencia a tmux, salvo la
+  conocida en `claude-bridge.lua`**
 
-Run: `grep -ri tmux ~/Projects/dotfiles --include='*.sh' --include='*.lua' --include='*.toml' -l || echo "sin referencias"`
-Expected: `sin referencias` (o, si aparece algo, que sea únicamente texto
-de este mismo plan/spec bajo `docs/`, no código).
+**No tocar `nvim/lua/user/claude-bridge.lua` en esta task.** Ese archivo
+sigue llamando a `tmux send-keys`/`tmux list-panes` — es esperado y
+correcto: sigue siendo el bridge nvim→Claude en funciones hasta que la
+Task 9 lo reemplace por completo por `herdr-bridge.lua`. Dejarlo roto o a
+medias acá sería peor que dejarlo tal cual está (que sigue andando con
+tmux mientras tmux siga instalado, o fallando con un warning si no —
+comportamiento ya existente, no nuevo). Tampoco tocar
+`wezterm/wezterm.lua` — su keybinding `Super+p` queda apuntando al
+`tmux-project` ya borrado por esta misma task (se corrige recién en la
+Task 6, que es quien crea su reemplazo).
+
+Run: `grep -ril tmux ~/Projects/dotfiles --include='*.sh' --include='*.lua' --include='*.toml'`
+Expected: solo dos coincidencias — `nvim/lua/user/claude-bridge.lua` (la
+excepción documentada arriba) y `wezterm/wezterm.lua` (idem). Si aparece
+cualquier otro archivo, investigar antes de commitear.
 
 - [ ] **Step 4: Commit**
 
@@ -573,6 +586,7 @@ git commit -m "Add pure helper functions for the herdr worktree launcher"
 **Files:**
 - Create: `bin/herdr-worktree-launch`
 - Modify: `install.sh`
+- Modify: `wezterm/wezterm.lua`
 - Test: `tests/herdr-worktree-launch.bats`
 
 **Interfaces:**
@@ -743,10 +757,35 @@ teardown() {
 Run: `bats tests/herdr-worktree-launch.bats`
 Expected: `4 tests, 0 failures`
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 6: Apuntar el keybind de WezTerm al script nuevo**
+
+Task 1 dejó `wezterm/wezterm.lua` con `keys = {}` porque el
+`Super+p → tmux-project` original apuntaba a un binario que ya no existe.
+Reemplazar ese bloque para que apunte a este script:
+
+```lua
+  keys = {
+    {
+      key = "p",
+      mods = "SUPER",
+      action = wezterm.action.SpawnCommandInNewWindow({
+        args = { os.getenv("HOME") .. "/.local/bin/herdr-worktree-launch" },
+      }),
+    },
+  },
+```
+
+- [ ] **Step 7: Confirmar que no quedan referencias a tmux fuera de
+  `claude-bridge.lua`**
+
+Run: `grep -ril tmux ~/Projects/dotfiles --include='*.sh' --include='*.lua' --include='*.toml'`
+Expected: la única coincidencia es `nvim/lua/user/claude-bridge.lua`
+(pendiente hasta la Task 9) — `wezterm/wezterm.lua` ya no debe aparecer.
+
+- [ ] **Step 8: Commit**
 
 ```bash
-git add bin/herdr-worktree-launch install.sh tests/herdr-worktree-launch.bats
+git add bin/herdr-worktree-launch install.sh wezterm/wezterm.lua tests/herdr-worktree-launch.bats
 git commit -m "Add herdr-worktree-launch: keyboard branch/worktree picker"
 ```
 
