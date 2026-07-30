@@ -16,5 +16,6 @@ link() {
 
 link "$DOTFILES_DIR/nvim" "$HOME/.config/nvim"
 link "$DOTFILES_DIR/wezterm" "$HOME/.config/wezterm"
+link "$DOTFILES_DIR/herdr/config.toml" "$HOME/.config/herdr/config.toml"
 
 echo "Listo. Si todavía no corriste packages/install-packages.sh, hacelo ahora."

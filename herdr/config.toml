@@ -1,0 +1,20 @@
+[keys]
+prefix = "ctrl+b"
+
+[theme]
+name = "catppuccin"
+
+[ui.toast]
+delivery = "system"
+
+[ui.sidebar.spaces]
+rows = [
+  ["state_icon", "workspace"],
+  ["branch", "git_status"],
+]
+
+[ui.sidebar.agents]
+rows = [
+  ["state_icon", "workspace", "tab"],
+  ["agent"],
+]
