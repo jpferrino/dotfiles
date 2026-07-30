@@ -574,7 +574,9 @@ setup() {
 - [ ] **Step 3: Correr los tests**
 
 Run: `bats tests/herdr-project-lib.bats`
-Expected: `10 tests, 0 failures`
+Expected: `11 tests, 0 failures` (era un error de conteo en la versión
+original de este plan — el bloque de tests del Step 2 siempre tuvo 11:
+2+2+2+2+3)
 
 - [ ] **Step 4: Commit**
 
