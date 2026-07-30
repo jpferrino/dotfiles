@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/lib/herdr-open-ref-lib.sh"
+
+mapfile -t REF < <(parse_file_ref "$(wl-paste)")
+FILE="${REF[0]}"
+LINE="${REF[1]:-}"
+
+if [ -n "$LINE" ]; then
+  exec nvim "+$LINE" "$FILE"
+else
+  exec nvim "$FILE"
+fi

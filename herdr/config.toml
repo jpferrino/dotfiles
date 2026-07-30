@@ -24,3 +24,9 @@ key = "prefix+r"
 type = "plugin_action"
 command = "persiyanov.reviewr.toggle"
 description = "panel de diff + CI"
+
+[[keys.command]]
+key = "prefix+o"
+type = "pane"
+command = "herdr-open-ref"
+description = "abrir archivo:línea copiado en nvim"
