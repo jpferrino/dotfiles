@@ -70,3 +70,9 @@ command = "herdr-splits.resize-up"
 key = "alt+l"
 type = "plugin_action"
 command = "herdr-splits.resize-right"
+
+[[keys.command]]
+key = "prefix+up"
+type = "plugin_action"
+command = "cloudmanic.herdr-plus.projects"
+description = "herdr-plus: projects"

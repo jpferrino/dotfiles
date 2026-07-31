@@ -14,11 +14,13 @@ link() {
   echo "Linked $dest -> $src"
 }
 
+# Symlinks colgados de la era tmux: sus targets ya no existen en el repo.
+rm -f "$HOME/.local/bin/tmux-project"
+rm -f "$HOME/.local/bin/tmux-project-sync-claude-name"
+
 link "$DOTFILES_DIR/nvim" "$HOME/.config/nvim"
 link "$DOTFILES_DIR/wezterm" "$HOME/.config/wezterm"
 link "$DOTFILES_DIR/herdr/config.toml" "$HOME/.config/herdr/config.toml"
-link "$DOTFILES_DIR/herdr-plus/projects" "$HOME/.config/herdr-plus/projects"
-link "$DOTFILES_DIR/herdr-plus/worktrees" "$HOME/.config/herdr-plus/worktrees"
 link "$DOTFILES_DIR/bin/herdr-worktree-launch" "$HOME/.local/bin/herdr-worktree-launch"
 link "$DOTFILES_DIR/bin/herdr-open-ref" "$HOME/.local/bin/herdr-open-ref"
 
@@ -29,6 +31,14 @@ install_herdr_plugin() {
 }
 
 install_herdr_plugin "cloudmanic/herdr-plus"
+
+# Los TOML de layout van al config dir que herdr le asigna al plugin
+# (HERDR_PLUGIN_CONFIG_DIR); ~/.config/herdr-plus es sólo el fallback legacy
+# para correr el binario standalone, y herdr lo ignora.
+HERDR_PLUS_CONFIG_DIR="$(herdr plugin config-dir cloudmanic.herdr-plus)"
+link "$DOTFILES_DIR/herdr-plus/projects" "$HERDR_PLUS_CONFIG_DIR/projects"
+link "$DOTFILES_DIR/herdr-plus/worktrees" "$HERDR_PLUS_CONFIG_DIR/worktrees"
+
 install_herdr_plugin "persiyanov/herdr-reviewr"
 install_herdr_plugin "lmilojevicc/herdr-splits.nvim"
 install_herdr_plugin "bcihanc/herdr-claude-session-title"
