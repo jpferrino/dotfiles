@@ -1,5 +1,7 @@
 # tmux + neovim + Claude Workflow Implementation Plan
 
+> **Deprecado:** reemplazado por [2026-07-30-tmux-to-herdr-migration.md](2026-07-30-tmux-to-herdr-migration.md) — este plan implementa la arquitectura de tmux, ya retirada; ver también [2026-07-30-herdr-migration-design.md](../specs/2026-07-30-herdr-migration-design.md).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build a keyboard-only tmux+neovim+WezTerm environment where one script (`tmux-project`) opens a per-project tmux session (Claude left, nvim top-right, terminal bottom-right), with native Claude Code worktree support, automatic session-name sync, and a keymap to send file/line references from nvim to the Claude pane.

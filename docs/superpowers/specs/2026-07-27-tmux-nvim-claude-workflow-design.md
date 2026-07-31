@@ -1,5 +1,7 @@
 # tmux + neovim + Claude workflow — diseño
 
+> **Deprecado:** reemplazado por [2026-07-30-herdr-migration-design.md](2026-07-30-herdr-migration-design.md) — este documento describe la arquitectura de tmux, ya retirada.
+
 **Fecha:** 2026-07-27
 **Repo:** `~/Projects/dotfiles`
 
