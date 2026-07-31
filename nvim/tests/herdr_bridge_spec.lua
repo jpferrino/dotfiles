@@ -1,7 +1,7 @@
--- nvim/tests/claude_bridge_spec.lua
--- Run from nvim/: nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/claude_bridge_spec.lua"
+-- nvim/tests/herdr_bridge_spec.lua
+-- Run from nvim/: nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/herdr_bridge_spec.lua"
 
-local M = dofile(vim.fn.getcwd() .. "/lua/user/claude-bridge.lua")
+local M = dofile(vim.fn.getcwd() .. "/lua/user/herdr-bridge.lua")
 
 local failures = 0
 
@@ -22,5 +22,5 @@ if failures > 0 then
   print(string.format("FALLÓ: %d check(s)", failures))
   os.exit(1)
 end
-print("OK: todos los tests de claude-bridge pasaron")
+print("OK: todos los tests de herdr-bridge pasaron")
 os.exit(0)
