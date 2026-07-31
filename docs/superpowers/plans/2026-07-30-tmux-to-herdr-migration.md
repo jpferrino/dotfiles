@@ -1066,12 +1066,20 @@ command = "herdr-splits.resize-right"
 
 - [ ] **Step 4: Escribir el smoke test de sintaxis Lua**
 
+**Corrección (encontrada en review):** nvim no pone en `0` el exit code
+cuando un `-c` de la cola falla — imprime el error y sigue con el
+siguiente `-c` (acá `qa!`), así que el exit code solo por sí solo
+**siempre da 0**, tenga o no errores de sintaxis el archivo (verificado a
+mano: un Lua con `SYNTAX ERROR !!!` sale con status 0 igual). Hace falta
+además comprobar que la salida no contenga el texto de error de nvim.
+
 ```bash
 #!/usr/bin/env bats
 
 @test "herdr-splits.lua no tiene errores de sintaxis Lua" {
   run nvim --headless -u NONE -c "luafile $BATS_TEST_DIRNAME/../nvim/lua/user/plugins/herdr-splits.lua" -c "qa!"
   [ "$status" -eq 0 ]
+  [[ "$output" != *"Error"* ]]
 }
 ```
 
@@ -1257,6 +1265,7 @@ Agregar a `tests/nvim-plugin-specs.bats`:
 @test "herdr-agents.lua no tiene errores de sintaxis Lua" {
   run nvim --headless -u NONE -c "luafile $BATS_TEST_DIRNAME/../nvim/lua/user/plugins/herdr-agents.lua" -c "qa!"
   [ "$status" -eq 0 ]
+  [[ "$output" != *"Error"* ]]
 }
 ```
 
