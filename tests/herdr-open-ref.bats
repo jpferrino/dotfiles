@@ -27,7 +27,7 @@ teardown() {
   PATH="$FAKE_BIN:$PATH" "$BATS_TEST_DIRNAME/../bin/herdr-open-ref"
 
   run cat "$NVIM_LOG"
-  [ "$output" = "+42 src/foo.ts" ]
+  [ "$output" = "+42 -- src/foo.ts" ]
 }
 
 @test "abre nvim sin +línea cuando el portapapeles solo trae el archivo" {
@@ -35,5 +35,47 @@ teardown() {
   PATH="$FAKE_BIN:$PATH" "$BATS_TEST_DIRNAME/../bin/herdr-open-ref"
 
   run cat "$NVIM_LOG"
-  [ "$output" = "src/foo.ts" ]
+  [ "$output" = "-- src/foo.ts" ]
+}
+
+@test "un portapapeles que empieza con + llega como argumento después de --" {
+  printf '+!touch /tmp/PWNED' > "$CLIP_CONTENT"
+  PATH="$FAKE_BIN:$PATH" "$BATS_TEST_DIRNAME/../bin/herdr-open-ref"
+
+  run cat "$NVIM_LOG"
+  [ "$output" = "-- +!touch /tmp/PWNED" ]
+}
+
+@test "un portapapeles que empieza con - llega como argumento después de --" {
+  printf -- '-c !touch /tmp/PWNED:12' > "$CLIP_CONTENT"
+  PATH="$FAKE_BIN:$PATH" "$BATS_TEST_DIRNAME/../bin/herdr-open-ref"
+
+  run cat "$NVIM_LOG"
+  [ "$output" = "+12 -- -c !touch /tmp/PWNED" ]
+}
+
+@test "falla con mensaje claro cuando el portapapeles está vacío" {
+  : > "$CLIP_CONTENT"
+  run env PATH="$FAKE_BIN:$PATH" "$BATS_TEST_DIRNAME/../bin/herdr-open-ref"
+
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"portapapeles vacío"* ]]
+  [ ! -s "$NVIM_LOG" ]
+}
+
+@test "encuentra su lib cuando se lo invoca a través de un symlink" {
+  local link_dir
+  link_dir="$(mktemp -d)"
+  ln -s "$BATS_TEST_DIRNAME/../bin/herdr-open-ref" "$link_dir/herdr-open-ref"
+
+  printf 'src/foo.ts:42' > "$CLIP_CONTENT"
+  run env PATH="$FAKE_BIN:$PATH" "$link_dir/herdr-open-ref"
+
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"No such file or directory"* ]]
+
+  run cat "$NVIM_LOG"
+  [ "$output" = "+42 -- src/foo.ts" ]
+
+  rm -rf "$link_dir"
 }

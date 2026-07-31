@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# readlink -f resolves symlinks so el script encuentra su lib aunque se lo
+# invoque a través del symlink que install.sh deja en ~/.local/bin.
+SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 source "$SCRIPT_DIR/lib/herdr-project-lib.sh"
 
 REPO="${1:-$PWD}"
@@ -9,6 +11,13 @@ REPO="$(cd "$REPO" && pwd)"
 
 if ! is_git_repo "$REPO"; then
   echo "No es un repo git: $REPO" >&2
+  exit 1
+fi
+
+# Preflight: sin servidor de herdr el `workspace create` de más abajo falla
+# después de que ya hicimos checkout, dejando el repo en otra rama y sin sesión.
+if ! herdr workspace list >/dev/null 2>&1; then
+  echo "No hay un servidor de herdr corriendo." >&2
   exit 1
 fi
 

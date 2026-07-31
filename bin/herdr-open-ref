@@ -1,15 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# readlink -f resolves symlinks so el script encuentra su lib aunque se lo
+# invoque a través del symlink que install.sh deja en ~/.local/bin.
+SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 source "$SCRIPT_DIR/lib/herdr-open-ref-lib.sh"
 
 mapfile -t REF < <(parse_file_ref "$(wl-paste)")
-FILE="${REF[0]}"
+FILE="${REF[0]:-}"
 LINE="${REF[1]:-}"
 
+[ -n "$FILE" ] || { echo "portapapeles vacío" >&2; exit 1; }
+
+# El `--` termina el parseo de opciones: sin él, un portapapeles que empieza
+# con `+` o `-` sería interpretado por nvim como ex-command u opción.
 if [ -n "$LINE" ]; then
-  exec nvim "+$LINE" "$FILE"
+  exec nvim "+$LINE" -- "$FILE"
 else
-  exec nvim "$FILE"
+  exec nvim -- "$FILE"
 fi

@@ -69,6 +69,42 @@ teardown() {
   [[ "$output" == *"workspace create"* ]]
 }
 
+@test "encuentra su lib cuando se lo invoca a través de un symlink" {
+  local link_dir
+  link_dir="$(mktemp -d)"
+  ln -s "$BATS_TEST_DIRNAME/../bin/herdr-worktree-launch" "$link_dir/herdr-worktree-launch"
+
+  printf 'Sí\nfeature-existing\n' > "$FZF_QUEUE"
+  run env PATH="$FAKE_BIN:$PATH" bash -c "echo '' | '$link_dir/herdr-worktree-launch' '$REPO_DIR'"
+
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"No such file or directory"* ]]
+
+  run cat "$HERDR_LOG"
+  [[ "$output" == *"worktree create"* ]]
+  [[ "$output" == *"--branch feature-existing"* ]]
+
+  rm -rf "$link_dir"
+}
+
+@test "aborta sin tocar el repo cuando no hay servidor de herdr" {
+  cat > "$FAKE_BIN/herdr" <<'EOF'
+#!/usr/bin/env bash
+exit 1
+EOF
+  chmod +x "$FAKE_BIN/herdr"
+
+  ORIGINAL_BRANCH="$(git -C "$REPO_DIR" branch --show-current)"
+  printf 'No\nfeature-existing\n' > "$FZF_QUEUE"
+  run env PATH="$FAKE_BIN:$PATH" bash -c "echo '' | '$BATS_TEST_DIRNAME/../bin/herdr-worktree-launch' '$REPO_DIR'"
+
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"No hay un servidor de herdr corriendo."* ]]
+
+  run git -C "$REPO_DIR" branch --show-current
+  [ "$output" = "$ORIGINAL_BRANCH" ]
+}
+
 @test "worktree con rama nueva pide el nombre y llama herdr worktree create" {
   printf 'Sí\n+ Nueva rama\n' > "$FZF_QUEUE"
   PATH="$FAKE_BIN:$PATH" bash -c "printf '\nbrand-new-feature\n' | '$BATS_TEST_DIRNAME/../bin/herdr-worktree-launch' '$REPO_DIR'"
