@@ -1,5 +1,13 @@
 [keys]
 prefix = "ctrl+space"
+new_worktree = "prefix+y"
+open_worktree = "prefix+u"
+remove_worktree = "prefix+i"
+new_workspace = "prefix+shift+y"
+new_tab = "prefix+n"
+rename_tab = "prefix+shift+n"
+previous_tab = "prefix+m"
+next_tab = "prefix+,"
 
 [theme]
 name = "catppuccin"
@@ -76,3 +84,9 @@ key = "prefix+up"
 type = "plugin_action"
 command = "cloudmanic.herdr-plus.projects"
 description = "herdr-plus: projects"
+
+[[keys.command]]
+key = "prefix+a"
+type = "plugin_action"
+command = "cloudmanic.herdr-plus.quick-actions"
+description = "herdr-plus: quick actions"
