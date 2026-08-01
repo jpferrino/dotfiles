@@ -27,14 +27,18 @@ to the locked revisions.
 ## Usage
 
 - `prefix ↑` — pick a project (`herdr-plus` Projects) and launch its
-  default layout.
+  default layout. `prefix+a` — `herdr-plus` quick actions.
 - `herdr worktree create --cwd <repo> --branch <rama>` — new or existing
   branch in an isolated worktree; Worktree Auto-Layout applies the project
-  layout automatically once it's ready.
+  layout automatically once it's ready. Bound to `prefix+y` (new worktree);
+  `prefix+u` opens an existing worktree, `prefix+i` removes one (destructive
+  — no confirmation).
 - `herdr-worktree-launch [<repo>]` — interactive fzf picker for
   branch + worktree yes/no, for when you need more control than the
   default Project layout gives you.
-- `prefix+1`..`prefix+9` / `prefix+n`/`prefix+p` — jump between tabs
+- `prefix+shift+y` — new workspace.
+- `prefix+n` — new tab. `prefix+shift+n` — rename tab. `prefix+m`/`prefix+,`
+  — previous/next tab. `prefix+1`..`prefix+9` — jump straight to a tab
   (one per agent running in the current workspace).
 - `Ctrl+h/j/k/l` — move between panes, seamlessly across herdr and neovim
   splits. `Alt+h/j/k/l` resizes.
