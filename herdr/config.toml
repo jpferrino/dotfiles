@@ -12,19 +12,24 @@ next_tab = "prefix+,"
 [theme]
 name = "catppuccin"
 
+[ui]
+prompt_new_tab_name = false
+
 [ui.toast]
 delivery = "system"
 
 [ui.sidebar.spaces]
 rows = [
   ["state_icon", "workspace"],
-  ["branch", "git_status"],
+  ["branch", "git_status", "$pr"],
 ]
 
 [ui.sidebar.agents]
 rows = [
   ["state_icon", "workspace", "tab"],
   ["agent"],
+  ["$provider", "$limit"],
+  ["$context"],
 ]
 
 [[keys.command]]
@@ -90,3 +95,75 @@ key = "prefix+a"
 type = "plugin_action"
 command = "cloudmanic.herdr-plus.quick-actions"
 description = "herdr-plus: quick actions"
+
+[[keys.command]]
+key = "prefix+f"
+type = "plugin_action"
+command = "termscope.open"
+description = "termscope: abrir archivos visibles en pantalla"
+
+[[keys.command]]
+key = "prefix+shift+f"
+type = "plugin_action"
+command = "termscope.open-links"
+description = "termscope: abrir links visibles en pantalla"
+
+[[keys.command]]
+key = "prefix+shift+e"
+type = "plugin_action"
+command = "herdr-file-viewer.open-file-viewer"
+description = "herdr-file-viewer: split"
+
+[[keys.command]]
+key = "prefix+d"
+type = "plugin_action"
+command = "herdr-file-viewer.open-file-viewer-tab"
+description = "herdr-file-viewer: tab completo"
+
+[[keys.command]]
+key = "prefix+t"
+type = "plugin_action"
+command = "herdr-navigator.open"
+description = "herdr-navigator: buscador unificado"
+
+[[keys.command]]
+key = "prefix+shift+t"
+type = "plugin_action"
+command = "herdr-navigator.open-side"
+description = "herdr-navigator: panel lateral"
+
+[[keys.command]]
+key = "prefix+shift+g"
+type = "plugin_action"
+command = "herdr-navigator.jump-back"
+description = "herdr-navigator: volver atrás"
+
+[[keys.command]]
+key = "prefix+p"
+type = "plugin_action"
+command = "jt.command-palette.open"
+description = "paleta de comandos (todas las plugin actions)"
+
+[[keys.command]]
+key = "prefix+c"
+type = "plugin_action"
+command = "gh-pr.open-pr"
+description = "gh-pr: abrir PR de la rama actual en el navegador"
+
+[[keys.command]]
+key = "ctrl+shift+u"
+type = "plugin_action"
+command = "usagebar.open-limits"
+description = "usagebar: panel de límites de uso"
+
+[[keys.command]]
+key = "ctrl+shift+m"
+type = "plugin_action"
+command = "usagebar.refresh"
+description = "usagebar: refrescar medidores"
+
+[[keys.command]]
+key = "prefix+shift+u"
+type = "plugin_action"
+command = "third774.last-workspace.toggle"
+description = "volver al último workspace"

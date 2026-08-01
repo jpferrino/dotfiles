@@ -36,7 +36,8 @@ to the locked revisions.
 - `herdr-worktree-launch [<repo>]` — interactive fzf picker for
   branch + worktree yes/no, for when you need more control than the
   default Project layout gives you.
-- `prefix+shift+y` — new workspace.
+- `prefix+shift+y` — new workspace. `prefix+shift+u` toggles back to the
+  last-focused workspace (`herdr-last-workspace`).
 - `prefix+n` — new tab. `prefix+shift+n` — rename tab. `prefix+m`/`prefix+,`
   — previous/next tab. `prefix+1`..`prefix+9` — jump straight to a tab
   (one per agent running in the current workspace).
@@ -45,6 +46,28 @@ to the locked revisions.
 - `prefix+[` — copy mode (search `/`, select `v`/Space, copy `y`/Enter).
   `prefix+o` opens whatever `archivo:línea` you just copied, in nvim.
 - `prefix+r` — toggle the diff + CI panel (`herdr-reviewr`).
+- `prefix+f` — open whatever files are visible on screen in a fuzzy picker
+  (`termscope`), no manual copy needed. `prefix+shift+f` does the same for
+  visible links/URLs.
+- `prefix+shift+e` — git-aware file/diff/markdown viewer, split pane
+  (`herdr-file-viewer`); `prefix+d` opens it in a full tab.
+- `prefix+t` — unified fuzzy navigator across workspaces, agents, sessions,
+  projects and directories (`herdr-navigator`); `prefix+shift+t` opens it as
+  a side pane; `prefix+shift+g` jumps back to the previous location.
+- `prefix+p` — command palette: fuzzy-run any action from any installed
+  plugin.
+- `prefix+c` — open the current branch's GitHub PR in the browser
+  (`gh-pr`); the same plugin also adds a `$pr` status token to the sidebar
+  (branch row) that refreshes automatically on focus/worktree events.
+- `Ctrl+shift+u` opens the agent usage/rate-limit panel, `Ctrl+shift+m`
+  refreshes the sidebar meters (`herdr-agent-usage`); adds `$provider`,
+  `$limit` and `$context` rows to the agents sidebar. Needs a Go toolchain
+  to build (`make build` in the plugin dir) if the prebuilt binary download
+  fails.
+- Tabs auto-rename to match their foreground process (e.g. `nvim`,
+  `claude`) and get a `[N]` jump-number prefix, automatically
+  (`herdr-automatic-rename`); disables the "name this tab" prompt on new
+  tabs (`prompt_new_tab_name = false`).
 - In neovim: `<leader>cs` (visual) sends the selection as `@file#Lx-y` to
   the agent's tab; `<leader>cl` sends the current line; `<leader>cf` sends
   a whole-file reference. None of them press Enter for you.
