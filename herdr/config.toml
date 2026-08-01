@@ -1,5 +1,5 @@
 [keys]
-prefix = "ctrl+b"
+prefix = "ctrl+space"
 
 [theme]
 name = "catppuccin"
