@@ -3,17 +3,19 @@ prefix = "ctrl+space"
 new_worktree = "prefix+y"
 open_worktree = "prefix+u"
 remove_worktree = "prefix+i"
-new_workspace = "prefix+shift+y"
+new_workspace = "prefix+ctrl+y"
 new_tab = "prefix+n"
-rename_tab = "prefix+shift+n"
+rename_tab = "prefix+ctrl+n"
 previous_tab = "prefix+m"
-next_tab = "prefix+,"
 
 [theme]
 name = "catppuccin"
 
 [ui]
 prompt_new_tab_name = false
+sidebar_width = 40
+sidebar_min_width = 28
+sidebar_max_width = 50
 
 [ui.toast]
 delivery = "system"
@@ -26,10 +28,9 @@ rows = [
 
 [ui.sidebar.agents]
 rows = [
-  ["state_icon", "workspace", "tab"],
-  ["agent"],
-  ["$provider", "$limit"],
-  ["$context"],
+  ["state_icon", "workspace"],
+  ["tab"],
+  ["$limit", "$context"],
 ]
 
 [[keys.command]]
@@ -39,7 +40,7 @@ command = "persiyanov.reviewr.toggle"
 description = "panel de diff + CI"
 
 [[keys.command]]
-key = "prefix+o"
+key = "prefix+ctrl+o"
 type = "pane"
 command = "herdr-open-ref"
 description = "abrir archivo:línea copiado en nvim"
@@ -65,22 +66,22 @@ type = "plugin_action"
 command = "herdr-splits.nav-right"
 
 [[keys.command]]
-key = "alt+h"
+key = "alt+shift+h"
 type = "plugin_action"
 command = "herdr-splits.resize-left"
 
 [[keys.command]]
-key = "alt+j"
+key = "alt+shift+j"
 type = "plugin_action"
 command = "herdr-splits.resize-down"
 
 [[keys.command]]
-key = "alt+k"
+key = "alt+shift+k"
 type = "plugin_action"
 command = "herdr-splits.resize-up"
 
 [[keys.command]]
-key = "alt+l"
+key = "alt+shift+l"
 type = "plugin_action"
 command = "herdr-splits.resize-right"
 
@@ -127,13 +128,7 @@ command = "herdr-navigator.open"
 description = "herdr-navigator: buscador unificado"
 
 [[keys.command]]
-key = "prefix+shift+t"
-type = "plugin_action"
-command = "herdr-navigator.open-side"
-description = "herdr-navigator: panel lateral"
-
-[[keys.command]]
-key = "prefix+shift+g"
+key = "prefix+j"
 type = "plugin_action"
 command = "herdr-navigator.jump-back"
 description = "herdr-navigator: volver atrás"
@@ -151,13 +146,13 @@ command = "gh-pr.open-pr"
 description = "gh-pr: abrir PR de la rama actual en el navegador"
 
 [[keys.command]]
-key = "ctrl+shift+u"
+key = "prefix+space"
 type = "plugin_action"
 command = "usagebar.open-limits"
 description = "usagebar: panel de límites de uso"
 
 [[keys.command]]
-key = "ctrl+shift+m"
+key = "prefix+shift+space"
 type = "plugin_action"
 command = "usagebar.refresh"
 description = "usagebar: refrescar medidores"
