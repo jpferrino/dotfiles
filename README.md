@@ -73,6 +73,13 @@ to the locked revisions.
   a whole-file reference. None of them press Enter for you.
 - Renaming a Claude session (`/rename` mid-session) renames its herdr tab
   to match, automatically (`herdr-claude-session-title`).
+- Markdown files (agent-written plans, docs) render automatically in
+  neovim — headers, checkboxes, code fences, tables (`render-markdown.nvim`).
+  Mermaid blocks inside them don't render as diagrams there; `<leader>mp`
+  opens a live-reloading browser preview that does (`markdown-preview.nvim`).
+- `<leader>xx` opens a Trouble panel with all workspace diagnostics;
+  `<leader>xX` limits it to the current buffer — useful for triaging LSP
+  errors after a large multi-file agent edit (`trouble.nvim`).
 
 ## Tests
 
