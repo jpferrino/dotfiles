@@ -4,13 +4,27 @@ new_worktree = "prefix+y"
 open_worktree = "prefix+u"
 remove_worktree = "prefix+i"
 new_workspace = "prefix+ctrl+y"
+close_workspace = "prefix+ctrl+i"
+rename_workspace = "prefix+ctrl+u"
 new_tab = "prefix+n"
 rename_tab = "prefix+ctrl+n"
 previous_tab = "prefix+m"
+close_tab = "prefix+ctrl+x"
+focus_agent = "prefix+alt+1..9"
+reload_config = "prefix+ctrl+r"
+rename_pane = ""
+cycle_pane_previous = ""
+focus_pane_left = ""
+focus_pane_down = ""
+focus_pane_up = ""
+focus_pane_right = ""
+resize_mode = ""
+next_tab = ""
 
 [theme]
 name = "catppuccin"
 
+auto_switch = false
 [ui]
 prompt_new_tab_name = false
 sidebar_width = 40
@@ -66,22 +80,22 @@ type = "plugin_action"
 command = "herdr-splits.nav-right"
 
 [[keys.command]]
-key = "alt+shift+h"
+key = "prefix+h"
 type = "plugin_action"
 command = "herdr-splits.resize-left"
 
 [[keys.command]]
-key = "alt+shift+j"
+key = "prefix+j"
 type = "plugin_action"
 command = "herdr-splits.resize-down"
 
 [[keys.command]]
-key = "alt+shift+k"
+key = "prefix+k"
 type = "plugin_action"
 command = "herdr-splits.resize-up"
 
 [[keys.command]]
-key = "alt+shift+l"
+key = "prefix+l"
 type = "plugin_action"
 command = "herdr-splits.resize-right"
 
@@ -104,19 +118,19 @@ command = "termscope.open"
 description = "termscope: abrir archivos visibles en pantalla"
 
 [[keys.command]]
-key = "prefix+shift+f"
+key = "prefix+ctrl+f"
 type = "plugin_action"
 command = "termscope.open-links"
 description = "termscope: abrir links visibles en pantalla"
 
 [[keys.command]]
-key = "prefix+shift+e"
+key = "prefix+ctrl+e"
 type = "plugin_action"
 command = "herdr-file-viewer.open-file-viewer"
 description = "herdr-file-viewer: split"
 
 [[keys.command]]
-key = "prefix+d"
+key = "prefix+;"
 type = "plugin_action"
 command = "herdr-file-viewer.open-file-viewer-tab"
 description = "herdr-file-viewer: tab completo"
@@ -126,12 +140,6 @@ key = "prefix+t"
 type = "plugin_action"
 command = "herdr-navigator.open"
 description = "herdr-navigator: buscador unificado"
-
-[[keys.command]]
-key = "prefix+j"
-type = "plugin_action"
-command = "herdr-navigator.jump-back"
-description = "herdr-navigator: volver atrás"
 
 [[keys.command]]
 key = "prefix+p"
@@ -146,7 +154,7 @@ command = "gh-pr.open-pr"
 description = "gh-pr: abrir PR de la rama actual en el navegador"
 
 [[keys.command]]
-key = "prefix+space"
+key = "prefix+d"
 type = "plugin_action"
 command = "usagebar.open-limits"
 description = "usagebar: panel de límites de uso"
@@ -158,7 +166,7 @@ command = "usagebar.refresh"
 description = "usagebar: refrescar medidores"
 
 [[keys.command]]
-key = "prefix+shift+u"
+key = "prefix+space"
 type = "plugin_action"
 command = "third774.last-workspace.toggle"
 description = "volver al último workspace"
