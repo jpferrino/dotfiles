@@ -1,14 +1,38 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# readlink -f resolves symlinks so el script encuentra su lib aunque se lo
-# invoque a través del symlink que install.sh deja en ~/.local/bin.
-SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+# Resuelve la cadena de symlinks a mano para que el script encuentre su lib
+# aunque se lo invoque a través del symlink que install.sh deja en
+# ~/.local/bin. No se usa `readlink -f` porque el readlink BSD de macOS no
+# soporta -f antes de 12.3.
+resolve_script_dir() {
+  local src="$1" dir
+  while [ -L "$src" ]; do
+    dir="$(cd -P "$(dirname "$src")" && pwd)"
+    src="$(readlink "$src")"
+    case "$src" in
+      /*) ;;
+      *) src="$dir/$src" ;;
+    esac
+  done
+  cd -P "$(dirname "$src")" && pwd
+}
+
+SCRIPT_DIR="$(resolve_script_dir "${BASH_SOURCE[0]}")"
 source "$SCRIPT_DIR/lib/herdr-open-ref-lib.sh"
 
-mapfile -t REF < <(parse_file_ref "$(wl-paste)")
-FILE="${REF[0]:-}"
-LINE="${REF[1]:-}"
+# Se lee línea por línea en vez de con `mapfile` porque macOS trae bash 3.2,
+# donde ese builtin no existe.
+FILE=""
+LINE=""
+ref_index=0
+while IFS= read -r ref_line; do
+  case "$ref_index" in
+    0) FILE="$ref_line" ;;
+    1) LINE="$ref_line" ;;
+  esac
+  ref_index=$((ref_index + 1))
+done < <(parse_file_ref "$(clipboard_paste)")
 
 [ -n "$FILE" ] || { echo "portapapeles vacío" >&2; exit 1; }
 

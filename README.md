@@ -3,83 +3,259 @@
 herdr + neovim + WezTerm + Claude Code/Codex/Pi, wired for a keyboard-only,
 per-project workflow.
 
-## Setup (fresh machine)
+Soporta **Linux (apt)** y **macOS (Homebrew)**, en x86_64 y arm64. La shell no
+importa: los scripts se ejecutan con `bash` explícito y el único cambio
+persistente que hacen es agregar el PATH a `~/.zshrc` y `~/.bashrc`.
+
+---
+
+## Instalación asistida por agente
+
+Esta sección es un runbook: los pasos van en orden, cada uno dice qué hace,
+qué necesita del humano y cómo verificar que salió bien. **Si un paso falla, no
+sigas al siguiente** — casi todos los pasos posteriores dependen del anterior.
+
+### Contexto para el agente
+
+- Los scripts son **idempotentes**: re-correrlos es seguro.
+- `install.sh` **no** instala paquetes del sistema ni herdr. Corré los pasos
+  en orden.
+- Las cuentas (GitHub, Claude, Codex) son por máquina y las pone el humano.
+  El agente no puede completar los pasos marcados 👤 y tiene que pedírselos.
+- Los mensajes de los scripts están en español; el resumen final de
+  `install-packages.sh` lista cada herramienta como ruta o `FALTA`.
+
+### Paso 0 — Prerrequisitos 👤
+
+| Requisito | Linux | macOS |
+|---|---|---|
+| Gestor de paquetes | `apt-get` (Debian/Ubuntu/Pop!_OS) | Homebrew — instalar antes |
+| `sudo` | sí, con contraseña interactiva | no hace falta |
+
+En macOS, si `brew` no existe, el humano lo instala:
 
 ```bash
-curl -fsSL https://herdr.dev/install.sh | sh   # herdr itself
-./install.sh                                   # symlinks + herdr plugin bootstrap
-./packages/install-packages.sh                 # needs sudo, run interactively
-./packages/install-tree-sitter-cli.sh          # needed before neovim compiles parsers
-./packages/install-neovim.sh
-./packages/install-font.sh
-herdr integration install claude
-herdr integration install codex   # requires the Codex CLI installed separately
-herdr integration install pi      # requires the Pi CLI installed separately
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 ```
 
-Then open a new WezTerm window (or run `herdr` from any terminal) and press
-`prefix ↑` to pick a project.
+### Paso 1 — herdr
 
-`nvim/lazy-lock.json` is committed so plugin versions are reproducible. After
-a fresh clone, run `:Lazy restore` in neovim to sync the installed plugins back
-to the locked revisions.
+```bash
+curl -fsSL https://herdr.dev/install.sh | sh
+```
 
-## Usage
+Verificar: `herdr --version`.
 
-- `prefix ↑` — pick a project (`herdr-plus` Projects) and launch its
-  default layout. `prefix+a` — `herdr-plus` quick actions.
-- `herdr worktree create --cwd <repo> --branch <rama>` — new or existing
-  branch in an isolated worktree; Worktree Auto-Layout applies the project
-  layout automatically once it's ready. Bound to `prefix+y` (new worktree);
-  `prefix+u` opens an existing worktree, `prefix+i` removes one (destructive
-  — no confirmation).
-- `herdr-worktree-launch [<repo>]` — interactive fzf picker for
-  branch + worktree yes/no, for when you need more control than the
-  default Project layout gives you.
-- `prefix+shift+y` — new workspace. `prefix+shift+u` toggles back to the
-  last-focused workspace (`herdr-last-workspace`).
-- `prefix+n` — new tab. `prefix+shift+n` — rename tab. `prefix+m`/`prefix+,`
-  — previous/next tab. `prefix+1`..`prefix+9` — jump straight to a tab
-  (one per agent running in the current workspace).
-- `Ctrl+h/j/k/l` — move between panes, seamlessly across herdr and neovim
-  splits. `Alt+h/j/k/l` resizes.
-- `prefix+[` — copy mode (search `/`, select `v`/Space, copy `y`/Enter).
-  `prefix+o` opens whatever `archivo:línea` you just copied, in nvim.
-- `prefix+r` — toggle the diff + CI panel (`herdr-reviewr`).
-- `prefix+f` — open whatever files are visible on screen in a fuzzy picker
-  (`termscope`), no manual copy needed. `prefix+shift+f` does the same for
-  visible links/URLs.
-- `prefix+shift+e` — git-aware file/diff/markdown viewer, split pane
-  (`herdr-file-viewer`); `prefix+d` opens it in a full tab.
-- `prefix+t` — unified fuzzy navigator across workspaces, agents, sessions,
-  projects and directories (`herdr-navigator`); `prefix+shift+t` opens it as
-  a side pane; `prefix+shift+g` jumps back to the previous location.
-- `prefix+p` — command palette: fuzzy-run any action from any installed
-  plugin.
-- `prefix+c` — open the current branch's GitHub PR in the browser
-  (`gh-pr`); the same plugin also adds a `$pr` status token to the sidebar
-  (branch row) that refreshes automatically on focus/worktree events.
-- `Ctrl+shift+u` opens the agent usage/rate-limit panel, `Ctrl+shift+m`
-  refreshes the sidebar meters (`herdr-agent-usage`); adds `$provider`,
-  `$limit` and `$context` rows to the agents sidebar. Needs a Go toolchain
-  to build (`make build` in the plugin dir) if the prebuilt binary download
-  fails.
-- Tabs auto-rename to match their foreground process (e.g. `nvim`,
-  `claude`) and get a `[N]` jump-number prefix, automatically
-  (`herdr-automatic-rename`); disables the "name this tab" prompt on new
-  tabs (`prompt_new_tab_name = false`).
-- In neovim: `<leader>cs` (visual) sends the selection as `@file#Lx-y` to
-  the agent's tab; `<leader>cl` sends the current line; `<leader>cf` sends
-  a whole-file reference. None of them press Enter for you.
-- Renaming a Claude session (`/rename` mid-session) renames its herdr tab
-  to match, automatically (`herdr-claude-session-title`).
-- Markdown files (agent-written plans, docs) render automatically in
-  neovim — headers, checkboxes, code fences, tables (`render-markdown.nvim`).
-  Mermaid blocks inside them don't render as diagrams there; `<leader>mp`
-  opens a live-reloading browser preview that does (`markdown-preview.nvim`).
-- `<leader>xx` opens a Trouble panel with all workspace diagnostics;
-  `<leader>xX` limits it to the current buffer — useful for triaging LSP
-  errors after a large multi-file agent edit (`trouble.nvim`).
+### Paso 2 — Paquetes del sistema y toolchains
+
+```bash
+./packages/install-packages.sh
+```
+
+👤 En Linux pide contraseña de sudo. En macOS corre sin interacción.
+
+Instala lo de uso diario (`rg`, `fd`, `fzf`, `bats`, `git`, `gh`, WezTerm) **y
+los toolchains que los plugins de herdr necesitan para compilarse**:
+
+| Toolchain | Lo necesita |
+|---|---|
+| Go | `usagebar` (herdr-agent-usage) |
+| Rust / cargo | `herdr-navigator`, `herdr-file-viewer` |
+| Bun | `gh-pr` |
+| Python 3 | `termscope`, `claude-session-title` |
+
+Verificar: el resumen final no debe decir `FALTA` en ninguna línea. Si alguna
+falta, instalarla a mano antes de seguir — el paso 5 la va a necesitar.
+
+### Paso 3 — PATH
+
+```bash
+./packages/ensure-path.sh
+```
+
+Agrega `~/.local/bin`, `~/.cargo/bin` y `~/.bun/bin` al PATH en `~/.zshrc` y
+`~/.bashrc`. Ninguno de los tres está en el PATH por defecto, ni en zsh (macOS)
+ni en la mayoría de las distros.
+
+**El agente tiene que abrir una shell nueva acá**, o exportar el PATH a mano
+para el resto de la sesión:
+
+```bash
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.bun/bin:$PATH"
+```
+
+Verificar: `command -v cargo bun` responde.
+
+### Paso 4 — neovim, tree-sitter y fuentes
+
+```bash
+./packages/install-tree-sitter-cli.sh   # antes de neovim: compila los parsers
+./packages/install-neovim.sh
+./packages/install-font.sh
+```
+
+Los tres detectan OS + arquitectura y bajan el binario correcto. En macOS
+limpian el atributo de cuarentena, si no Gatekeeper mata el binario en el
+primer uso.
+
+Verificar: `nvim --version | head -1` y `tree-sitter --version`.
+
+### Paso 5 — Symlinks de configuración y plugins de herdr
+
+```bash
+./install.sh
+```
+
+Linkea `nvim/`, `wezterm/`, `herdr/config.toml`, los scripts de `bin/` y los
+layouts de `herdr-plus/`; después instala los 12 plugins de herdr. Si un
+archivo real ya existe en el destino, lo mueve a `.backup-<timestamp>` antes de
+linkear.
+
+El script hace un preflight: corta si falta `herdr`, `git` o `curl`, y avisa
+(sin cortar) si falta algún toolchain del paso 2.
+
+Verificar: `herdr plugin list` muestra 12 plugins en `enabled`.
+
+### Paso 6 — Cuentas 👤
+
+Estos pasos son por máquina y los tiene que hacer el humano — el agente no
+puede autenticar en el navegador.
+
+```bash
+gh auth login                       # lo necesita el plugin gh-pr
+herdr integration install claude
+herdr integration install codex     # requiere el Codex CLI instalado aparte
+herdr integration install pi        # requiere el Pi CLI instalado aparte
+```
+
+### Paso 7 — Plugins de neovim
+
+```bash
+nvim --headless "+Lazy! restore" +qa
+```
+
+`nvim/lazy-lock.json` está commiteado para que las versiones sean
+reproducibles; `restore` sincroniza lo instalado con esos revisiones.
+
+### Paso 8 — Layouts de proyecto ✏️
+
+`herdr-plus/projects/*.toml` apunta a rutas de **esta** máquina
+(`~/Projects/aical`, `~/Projects/dotfiles`). En una máquina nueva hay que
+editarlos, borrarlos o agregar los propios. Los symlinks del paso 5 ya apuntan
+al directorio, así que los cambios toman efecto sin reinstalar.
+
+### Verificación final
+
+```bash
+bats tests/*.bats
+herdr plugin list
+```
+
+Abrir una ventana nueva de WezTerm (o correr `herdr`) y apretar `prefix ↑`
+para elegir un proyecto. El prefix es `Ctrl+Space`.
+
+---
+
+## Keybindings
+
+Prefix: **`Ctrl+Space`**. La fuente de verdad es `herdr/config.toml`.
+
+### Proyectos y workspaces
+
+| Tecla | Acción |
+|---|---|
+| `prefix ↑` | elegir proyecto y lanzar su layout (`herdr-plus`) |
+| `prefix+a` | quick actions de `herdr-plus` |
+| `prefix+ctrl+y` | nuevo workspace |
+| `prefix+ctrl+u` | renombrar workspace |
+| `prefix+ctrl+i` | cerrar workspace |
+| `prefix+space` | volver al último workspace (`last-workspace`) |
+| `prefix+ctrl+r` | recargar config |
+
+### Worktrees
+
+| Tecla | Acción |
+|---|---|
+| `prefix+y` | nuevo worktree |
+| `prefix+u` | abrir worktree existente |
+| `prefix+i` | eliminar worktree — **destructivo, sin confirmación** |
+
+También: `herdr worktree create --cwd <repo> --branch <rama>` desde la
+terminal; el Worktree Auto-Layout aplica el layout del proyecto solo. Y
+`herdr-worktree-launch [<repo>]` es un picker fzf de rama + worktree sí/no,
+para cuando hace falta más control que el layout por defecto.
+
+### Tabs
+
+| Tecla | Acción |
+|---|---|
+| `prefix+n` | nueva tab |
+| `prefix+ctrl+n` | renombrar tab |
+| `prefix+m` | tab anterior |
+| `prefix+ctrl+x` | cerrar tab |
+| `prefix+alt+1..9` | saltar a un agente por número |
+
+Las tabs se renombran solas con su proceso en foreground (`nvim`, `claude`) y
+llevan prefijo `[N]` (`herdr-automatic-rename`). El prompt de "nombrá esta tab"
+está desactivado (`prompt_new_tab_name = false`).
+
+### Panes
+
+| Tecla | Acción |
+|---|---|
+| `Ctrl+h/j/k/l` | mover entre panes, atraviesa herdr y splits de neovim |
+| `prefix+h/j/k/l` | redimensionar el pane |
+
+Los binds nativos de foco y resize de herdr están vacíos a propósito:
+`herdr-splits` los reemplaza para que el movimiento sea continuo con neovim.
+
+### Herramientas
+
+| Tecla | Acción |
+|---|---|
+| `prefix+p` | paleta de comandos: cualquier acción de cualquier plugin |
+| `prefix+t` | buscador unificado — workspaces, agentes, sesiones, proyectos, dirs |
+| `prefix+r` | panel de diff + CI (`reviewr`) |
+| `prefix+f` | abrir los archivos visibles en pantalla, en un picker (`termscope`) |
+| `prefix+ctrl+f` | ídem para los links visibles |
+| `prefix+ctrl+e` | visor de archivos/diff/markdown, en split (`file-viewer`) |
+| `prefix+;` | ídem en tab completa |
+| `prefix+c` | abrir el PR de la rama actual en el navegador (`gh-pr`) |
+| `prefix+d` | panel de límites de uso de los agentes (`usagebar`) |
+| `prefix+shift+space` | refrescar los medidores de uso |
+| `prefix+[` | copy mode (buscar `/`, seleccionar `v`/Espacio, copiar `y`/Enter) |
+| `prefix+ctrl+o` | abrir en nvim el `archivo:línea` que acabás de copiar |
+
+`gh-pr` agrega el token `$pr` a la fila de branch del sidebar; `usagebar`
+agrega las filas `$limit` y `$context` al sidebar de agentes.
+
+`prefix+ctrl+o` lee el portapapeles con la herramienta que haya:
+`wl-paste` (Wayland), `pbpaste` (macOS), `xclip` o `xsel` (X11).
+
+### neovim
+
+| Tecla | Acción |
+|---|---|
+| `<leader>cs` | (visual) mandar la selección como `@file#Lx-y` a la tab del agente |
+| `<leader>cl` | mandar la línea actual |
+| `<leader>cf` | mandar una referencia al archivo entero |
+| `<leader>ff` / `fg` / `fb` / `fh` | Telescope: archivos, grep, buffers, help |
+| `<leader>e` | toggle del árbol de archivos |
+| `<leader>xx` | panel Trouble con los diagnostics del workspace |
+| `<leader>xX` | ídem limitado al buffer actual |
+| `<leader>mp` | preview de markdown en el navegador, con reload |
+| `<leader>rn` | rename via LSP |
+
+Ninguno de los `<leader>c*` aprieta Enter por vos.
+
+Los markdown (planes y docs escritos por agentes) se renderizan solos en
+neovim — headers, checkboxes, code fences, tablas (`render-markdown.nvim`).
+Los bloques mermaid ahí no se dibujan como diagramas; `<leader>mp` sí.
+
+Renombrar una sesión de Claude (`/rename` a mitad de sesión) renombra su tab de
+herdr en automático (`herdr-claude-session-title`).
+
+---
 
 ## Tests
 
@@ -87,3 +263,7 @@ to the locked revisions.
 bats tests/*.bats
 (cd nvim && nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/herdr_bridge_spec.lua")
 ```
+
+Los scripts de shell y los tests están escritos para **bash 3.2**, que es lo
+que trae macOS en `/bin/bash`. Nada de `mapfile`, arrays asociativos ni
+`readlink -f`.

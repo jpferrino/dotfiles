@@ -4,6 +4,15 @@ setup() {
   source "$BATS_TEST_DIRNAME/../bin/lib/herdr-project-lib.sh"
 }
 
+# `mapfile` no existe en el bash 3.2 que trae macOS.
+read_lines() {
+  lines=()
+  local line
+  while IFS= read -r line; do
+    lines+=("$line")
+  done
+}
+
 @test "slugify lowercases and dashes non-alnum" {
   result="$(slugify "Feature/Auth Refactor!")"
   [ "$result" = "feature-auth-refactor" ]
@@ -52,7 +61,7 @@ setup() {
 @test "resolve_worktree_launch: worktree Sí arma --branch y --label" {
   run resolve_worktree_launch "Sí" "feature-x" "mi-sesion"
   [ "$status" -eq 0 ]
-  mapfile -t lines <<< "$output"
+  read_lines <<< "$output"
   [ "${lines[0]}" = "worktree" ]
   [ "${lines[1]}" = "" ]
   [[ "${lines[2]}" == *"--branch"*"feature-x"*"--label"*"mi-sesion"* ]]
@@ -61,7 +70,7 @@ setup() {
 @test "resolve_worktree_launch: sin worktree con rama elegida hace checkout" {
   run resolve_worktree_launch "No" "feature-x" "mi-sesion"
   [ "$status" -eq 0 ]
-  mapfile -t lines <<< "$output"
+  read_lines <<< "$output"
   [ "${lines[0]}" = "checkout" ]
   [ "${lines[1]}" = "feature-x" ]
   [[ "${lines[2]}" == *"--label"*"mi-sesion"* ]]
@@ -71,7 +80,7 @@ setup() {
 @test "resolve_worktree_launch: sin worktree y sin rama elegida no hace nada especial" {
   run resolve_worktree_launch "No" "" "mi-sesion"
   [ "$status" -eq 0 ]
-  mapfile -t lines <<< "$output"
+  read_lines <<< "$output"
   [ "${lines[0]}" = "none" ]
   [ "${lines[1]}" = "" ]
   [[ "${lines[2]}" == *"--label"*"mi-sesion"* ]]

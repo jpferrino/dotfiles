@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-LATEST_JSON="$(curl -fsSL https://api.github.com/repos/neovim/neovim/releases/latest)"
-ASSET_URL="$(printf '%s' "$LATEST_JSON" \
-  | grep -o '"browser_download_url": *"[^"]*nvim-linux-x86_64\.tar\.gz"' \
-  | sed -E 's/.*"(https[^"]+)"/\1/')"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/lib/os.sh"
+require_supported_platform
 
-if [ -z "$ASSET_URL" ]; then
-  echo "No encontré el asset nvim-linux-x86_64.tar.gz en el último release." >&2
-  echo "Revisá manualmente: https://github.com/neovim/neovim/releases/latest" >&2
-  exit 1
-fi
+case "$(os_name)-$(os_arch)" in
+  linux-x86_64) ASSET="nvim-linux-x86_64.tar.gz" ;;
+  linux-arm64) ASSET="nvim-linux-arm64.tar.gz" ;;
+  macos-x86_64) ASSET="nvim-macos-x86_64.tar.gz" ;;
+  macos-arm64) ASSET="nvim-macos-arm64.tar.gz" ;;
+esac
+
+ASSET_URL="$(github_latest_asset_url neovim/neovim "$ASSET")"
 
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
@@ -25,6 +27,8 @@ NVIM_DIST="$HOME/.local/opt/nvim"
 rm -rf "$NVIM_DIST"
 mkdir -p "$NVIM_DIST"
 tar -xzf "$TMP_DIR/nvim.tar.gz" -C "$NVIM_DIST" --strip-components=1
+
+clear_quarantine "$NVIM_DIST"
 
 mkdir -p "$HOME/.local/bin"
 ln -sf "$NVIM_DIST/bin/nvim" "$HOME/.local/bin/nvim"

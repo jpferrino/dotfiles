@@ -1,9 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# readlink -f resolves symlinks so el script encuentra su lib aunque se lo
-# invoque a través del symlink que install.sh deja en ~/.local/bin.
-SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+# Resuelve la cadena de symlinks a mano para que el script encuentre su lib
+# aunque se lo invoque a través del symlink que install.sh deja en
+# ~/.local/bin. No se usa `readlink -f` porque el readlink BSD de macOS no
+# soporta -f antes de 12.3.
+resolve_script_dir() {
+  local src="$1" dir
+  while [ -L "$src" ]; do
+    dir="$(cd -P "$(dirname "$src")" && pwd)"
+    src="$(readlink "$src")"
+    case "$src" in
+      /*) ;;
+      *) src="$dir/$src" ;;
+    esac
+  done
+  cd -P "$(dirname "$src")" && pwd
+}
+
+SCRIPT_DIR="$(resolve_script_dir "${BASH_SOURCE[0]}")"
 source "$SCRIPT_DIR/lib/herdr-project-lib.sh"
 
 REPO="${1:-$PWD}"
@@ -47,10 +62,22 @@ else
   fi
 fi
 
-mapfile -t PLAN < <(resolve_worktree_launch "$WORKTREE_MODE" "$BRANCH_CHOICE" "$SESSION_LABEL")
-MODE="${PLAN[0]}"
-CHECKOUT_BRANCH="${PLAN[1]}"
-IFS=$'\x1f' read -r -a HERDR_ARGS <<< "${PLAN[2]}"
+# Se lee línea por línea en vez de con `mapfile` porque macOS trae bash 3.2,
+# donde ese builtin no existe.
+MODE=""
+CHECKOUT_BRANCH=""
+PACKED_ARGS=""
+plan_index=0
+while IFS= read -r plan_line; do
+  case "$plan_index" in
+    0) MODE="$plan_line" ;;
+    1) CHECKOUT_BRANCH="$plan_line" ;;
+    2) PACKED_ARGS="$plan_line" ;;
+  esac
+  plan_index=$((plan_index + 1))
+done < <(resolve_worktree_launch "$WORKTREE_MODE" "$BRANCH_CHOICE" "$SESSION_LABEL")
+
+IFS=$'\x1f' read -r -a HERDR_ARGS <<< "$PACKED_ARGS"
 
 case "$MODE" in
   worktree)
