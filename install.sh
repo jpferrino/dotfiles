@@ -50,13 +50,21 @@ link "$DOTFILES_DIR/bin/herdr-open-ref" "$HOME/.local/bin/herdr-open-ref"
 # --- herdr plugins ---
 # El orden importa sólo para herdr-plus, que tiene que estar antes de que se
 # linkeen sus TOML de layout. El resto es independiente.
+#
+# Cada plugin se fija a un commit revisado (--ref), no a HEAD: `herdr plugin
+# install` corre código arbitrario del repo sin sandbox ni firma, así que
+# instalar la rama default en cada máquina nueva significa confiar a ciegas en
+# cualquier cambio que el autor haya pusheado después de que revisamos esto.
+# Para actualizar un plugin: revisar el diff del repo, correr
+# `herdr plugin install <repo> --ref <sha-nuevo> --yes` a mano, y actualizar
+# el sha acá.
 install_herdr_plugin() {
-  local repo="$1"
-  echo "--- plugin: $repo"
-  herdr plugin install "$repo" --yes
+  local repo="$1" ref="$2"
+  echo "--- plugin: $repo @ $ref"
+  herdr plugin install "$repo" --ref "$ref" --yes
 }
 
-install_herdr_plugin "cloudmanic/herdr-plus"
+install_herdr_plugin "cloudmanic/herdr-plus" "a9aca9da3ca6d7406f3d878a1df1c1b9775e2723"
 
 # Los TOML de layout van al config dir que herdr le asigna al plugin
 # (HERDR_PLUGIN_CONFIG_DIR); ~/.config/herdr-plus es sólo el fallback legacy
@@ -65,18 +73,18 @@ HERDR_PLUS_CONFIG_DIR="$(herdr plugin config-dir cloudmanic.herdr-plus)"
 link "$DOTFILES_DIR/herdr-plus/projects" "$HERDR_PLUS_CONFIG_DIR/projects"
 link "$DOTFILES_DIR/herdr-plus/worktrees" "$HERDR_PLUS_CONFIG_DIR/worktrees"
 
-install_herdr_plugin "persiyanov/herdr-reviewr"          # prefix+r    diff + CI
-install_herdr_plugin "lmilojevicc/herdr-splits.nvim"     # ctrl+hjkl   panes <-> nvim
-install_herdr_plugin "qu8n/herdr-automatic-rename"       # tabs con nombre de proceso
-install_herdr_plugin "third774/herdr-last-workspace"     # prefix+space
-install_herdr_plugin "smarzban/herdr-file-viewer"        # prefix+ctrl+e, prefix+;  (rust)
-install_herdr_plugin "iurysza/termscope"                 # prefix+f    (python3 + television)
-install_herdr_plugin "JanTvrdik/herdr-command-palette"   # prefix+p    (fzf)
-install_herdr_plugin "thanhdat77/herdr-navigator"        # prefix+t    (rust)
-install_herdr_plugin "wyattjoh/herdr-plugin-gh-pr"       # prefix+c, token $pr  (bun + gh)
-install_herdr_plugin "senna-lang/herdr-agent-usage"      # prefix+d, filas $limit/$context  (go)
+install_herdr_plugin "persiyanov/herdr-reviewr"          "1068100ec5553f51f7527f60fb08055d7f2fd29e"  # prefix+r    diff + CI
+install_herdr_plugin "lmilojevicc/herdr-splits.nvim"     "107273e004e4f7ef07f13c83164d2cb2c51df65d"  # ctrl+hjkl   panes <-> nvim
+install_herdr_plugin "qu8n/herdr-automatic-rename"       "a7ff28aa0ddb628a3662764b5268b0ebd1473b56"  # tabs con nombre de proceso
+install_herdr_plugin "third774/herdr-last-workspace"     "8b55ebf15deaa52b49ff1c2500aab0c19c729420"  # prefix+space
+install_herdr_plugin "smarzban/herdr-file-viewer"        "350f3f5be79d136933ba36c8c8dd60f79df28002"  # prefix+ctrl+e, prefix+;  (rust)
+install_herdr_plugin "iurysza/termscope"                 "cbc6da8103c263343b7082e27e804cc91312f944"  # prefix+f    (python3 + television)
+install_herdr_plugin "JanTvrdik/herdr-command-palette"   "eab940018c2135ac23718efa11e23e9dddcd2a75"  # prefix+p    (fzf)
+install_herdr_plugin "thanhdat77/herdr-navigator"        "ccacb217bccd509bd99c49c80fadd09f5cc3e354"  # prefix+t    (rust)
+install_herdr_plugin "wyattjoh/herdr-plugin-gh-pr"       "6fe22de9a90c569f2186595cfddc3707f55ba1bd"  # prefix+c, token $pr  (bun + gh)
+install_herdr_plugin "senna-lang/herdr-agent-usage"      "c54eba59d35e01daad6a71d07f55a7fba221e72a"  # prefix+d, filas $limit/$context  (go)
 
-install_herdr_plugin "bcihanc/herdr-claude-session-title"
+install_herdr_plugin "bcihanc/herdr-claude-session-title" "b718bb1daa7c575978faf29339bc7596ae103483"
 herdr plugin action invoke bcihanc.claude-session-title.install
 
 echo
