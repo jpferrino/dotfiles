@@ -207,6 +207,7 @@ Prefix: **`Ctrl+Space`**. La fuente de verdad es `herdr/config.toml`.
 | `prefix+ctrl+u` | renombrar workspace |
 | `prefix+ctrl+i` | cerrar workspace |
 | `prefix+space` | volver al último workspace (`last-workspace`) |
+| `prefix+1..9` | saltar a workspace N directo |
 | `prefix+ctrl+r` | recargar config |
 
 ### Worktrees
@@ -230,6 +231,7 @@ para cuando hace falta más control que el layout por defecto.
 | `prefix+ctrl+n` | renombrar tab |
 | `prefix+m` | tab anterior |
 | `prefix+ctrl+x` | cerrar tab |
+| `prefix+shift+1..9` | saltar a tab N directo |
 | `prefix+alt+1..9` | saltar a un agente por número |
 
 Las tabs se renombran solas con su proceso en foreground (`nvim`, `claude`) y

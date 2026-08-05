@@ -1,3 +1,4 @@
+onboarding = false
 [keys]
 prefix = "ctrl+space"
 new_worktree = "prefix+y"
@@ -11,6 +12,8 @@ rename_tab = "prefix+ctrl+n"
 previous_tab = "prefix+m"
 close_tab = "prefix+ctrl+x"
 focus_agent = "prefix+alt+1..9"
+switch_workspace = "prefix+1..9"
+switch_tab = "prefix+shift+1..9"
 reload_config = "prefix+ctrl+r"
 rename_pane = ""
 cycle_pane_previous = ""
