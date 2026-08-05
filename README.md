@@ -156,6 +156,43 @@ para elegir un proyecto. El prefix es `Ctrl+Space`.
 
 ---
 
+## Seguridad de los plugins
+
+`herdr plugin install` corre código sin sandbox ni firma, con los permisos
+completos del usuario, disparado automáticamente por eventos normales de uso
+(`workspace.created`, `tab.focused`, etc.) — no hace falta invocar nada para
+que un plugin instalado corra. Por eso `install.sh` pinea cada plugin a un
+**commit revisado** (`--ref <sha>`) en vez de instalar la rama default.
+
+Los 12 se auditaron línea por línea (manifiesto, todo el código fuente
+referenciado, dependencias de build) el 2026-08-05, en los commits que
+`install.sh` fija hoy. Resultado: **12/12 sin hallazgos** — sin red no
+declarada, sin lectura de credenciales (SSH, cloud, `gh`, cookies) fuera de lo
+que cada plugin dice hacer, sin inyección de shell explotable, sin
+dependencias sospechosas, sin blobs ofuscados.
+
+| Plugin | Repo | Nota |
+|---|---|---|
+| herdr-plus | cloudmanic/herdr-plus | — |
+| herdr-reviewr | persiyanov/herdr-reviewr | — |
+| herdr-splits | lmilojevicc/herdr-splits.nvim | — |
+| herdr-automatic-rename | qu8n/herdr-automatic-rename | — |
+| herdr-last-workspace | third774/herdr-last-workspace | — |
+| herdr-file-viewer | smarzban/herdr-file-viewer | verifica sha256 del binario antes de instalarlo |
+| termscope | iurysza/termscope | — |
+| herdr-command-palette | JanTvrdik/herdr-command-palette | — |
+| herdr-navigator | thanhdat77/herdr-navigator | — |
+| gh-pr | wyattjoh/herdr-plugin-gh-pr | el token de GitHub nunca lo toca el plugin — lo maneja `gh` |
+| usagebar | senna-lang/herdr-agent-usage | mayor superficie: lee auth de Codex/Grok/OpenCode y (en macOS) cookies de Chromium vía Keychain para leer límites de uso — todo se manda solo al endpoint propio de cada proveedor, nunca a un tercero. `run-setup.sh` no verifica checksum del binario (a diferencia de reviewr/file-viewer) |
+| claude-session-title | bcihanc/herdr-claude-session-title | instala un hook en Claude Code; solo manda el título de sesión por socket Unix local, nunca por red |
+
+**Al actualizar un plugin**: no alcanza con correr `herdr plugin install <repo>
+--ref <sha-nuevo> --yes` a mano — primero revisar el diff del repo entre el
+sha viejo y el nuevo, porque el pin sólo protege contra cambios que *no*
+revisaste todavía.
+
+---
+
 ## Keybindings
 
 Prefix: **`Ctrl+Space`**. La fuente de verdad es `herdr/config.toml`.
