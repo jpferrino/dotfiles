@@ -1,7 +1,0 @@
-name = "dotfiles"
-description = "Configuración de shell, herdr, neovim y WezTerm"
-working_dir = "~/Projects/dotfiles"
-
-[[tabs]]
-name = "claude"
-command = "claude"

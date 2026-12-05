@@ -1,7 +1,0 @@
-name = "aical"
-description = "App principal (TypeScript + React Native/Expo + Supabase)"
-working_dir = "~/Projects/aical"
-
-[[tabs]]
-name = "claude"
-command = "claude"

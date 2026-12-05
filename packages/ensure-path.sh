@@ -4,7 +4,7 @@ set -euo pipefail
 # install.sh deja symlinks en ~/.local/bin y los toolchains se instalan en
 # ~/.cargo/bin y ~/.bun/bin. Ninguno de los tres está en el PATH por defecto —
 # ni en zsh (macOS) ni en la mayoría de las distros — así que sin este paso
-# `herdr-open-ref`, `nvim` y las builds de plugins "no existen".
+# `nvim` y las builds de plugins "no existen".
 
 MARKER="# dotfiles: PATH"
 BLOCK='# dotfiles: PATH

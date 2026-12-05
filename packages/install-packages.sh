@@ -7,14 +7,9 @@ require_supported_platform
 
 OS="$(os_name)"
 
-# Los toolchains (go, rust, bun) no son para el uso diario: los necesitan los
-# `[[build]]` de los plugins de herdr, que corren durante install.sh. Si faltan,
-# `herdr plugin install` compila a medias y el plugin queda instalado pero roto.
-#   go   -> usagebar (herdr-agent-usage)
-#   rust -> herdr-navigator, herdr-file-viewer
-#   bun  -> gh-pr
-#   python3 -> termscope, claude-session-title (television lo instala termscope)
-#   gh   -> gh-pr (autenticación con GitHub)
+# Los toolchains (go, rust, bun) no son para el uso diario: los necesitan
+# builds de plugins.
+#   python3, gh -> uso general (autenticación con GitHub)
 
 install_linux() {
   sudo apt-get update
